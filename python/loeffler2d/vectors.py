@@ -74,7 +74,7 @@ def config_lines(fixed: FixedPointConfig, tsc: TSCConfig, n_blocks: int) -> str:
 
 
 def generate_mode(out_dir: Path, blocks: np.ndarray, mode: str,
-                  fixed: FixedPointConfig = FixedPointConfig()) -> dict:
+                  fixed: FixedPointConfig = FixedPointConfig(), write_csv: bool = True) -> dict:
     tsc = MODES[mode]
     proc = ModifiedLoeffler2D(fixed, tsc)
     res = proc.transform_blocks(blocks.astype(np.int64))
@@ -87,13 +87,16 @@ def generate_mode(out_dir: Path, blocks: np.ndarray, mode: str,
     write_hex(d / "expected_cols.hex", cols, 8 * fixed.out_bits)
     write_hex(d / "expected_status.hex", status, 9)
     (d / "config.txt").write_text(config_lines(fixed, tsc, len(blocks)))
+    info = {"blocks": len(blocks), "replaced_rows": int(res.replaced.sum()), "approx_blocks": int(res.approx.sum())}
+    if not write_csv:
+        return info
     lines = ["block,v,u,F"]
     for b in range(len(blocks)):
         for v in range(8):
             for u in range(8):
                 lines.append(f"{b},{v},{u},{int(res.coefs[b, v, u])}")
     (d / "expected_coefs.csv").write_text("\n".join(lines) + "\n")
-    return {"blocks": len(blocks), "replaced_rows": int(res.replaced.sum()), "approx_blocks": int(res.approx.sum())}
+    return info
 
 
 def generate_engine(out_dir: Path, n: int = 512, seed: int = 11, fixed: FixedPointConfig = FixedPointConfig()) -> None:

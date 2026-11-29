@@ -133,8 +133,8 @@ def axes_row(fig, widths, gaps, height, left=0.6, bottom=0.7):
     return axs
 
 
-def save(fig, path, svg=False):
-    fig.savefig(path, bbox_inches="tight", pad_inches=0.12)
+def save(fig, path, svg=False, dpi=None):
+    fig.savefig(path, bbox_inches="tight", pad_inches=0.12, **({"dpi": dpi} if dpi else {}))
     if svg:
         fig.savefig(str(path).replace(".png", ".svg"), bbox_inches="tight", pad_inches=0.12)
     plt.close(fig)

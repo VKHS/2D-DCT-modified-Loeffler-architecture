@@ -9,24 +9,35 @@
 //  MODE_TSC undefined : TSC and approximation off  -> exact fixed-point DCT
 //  MODE_TSC defined   : TSC on (t0=1, step=1, tmax=10, min_sim=3), zone 5
 //  GAPS=1             : random idle cycles between input rows
+//  VEC_ROWS, VEC_COLS, VEC_STATUS : other vector files, e.g. a full photo
+//      -DVEC_ROWS='"build/image_vectors/retina_1/tsc/input_rows.hex"' (and NB)
+//
+//  The PASS line reports the clock edges at which the first row is sampled and
+//  the first and last columns are observed; cycles = last_out - first_in + 1.
 // ============================================================================
 `timescale 1ns / 1ps
 `default_nettype none
 
 `ifdef MODE_TSC
-  `define VEC_ROWS   "vectors/tsc/input_rows.hex"
-  `define VEC_COLS   "vectors/tsc/expected_cols.hex"
-  `define VEC_STATUS "vectors/tsc/expected_status.hex"
   `define CFG_TSC_EN 1'b1
   `define CFG_APPROX 2'd1
   `define MODE_NAME  "tsc"
 `else
-  `define VEC_ROWS   "vectors/exact/input_rows.hex"
-  `define VEC_COLS   "vectors/exact/expected_cols.hex"
-  `define VEC_STATUS "vectors/exact/expected_status.hex"
   `define CFG_TSC_EN 1'b0
   `define CFG_APPROX 2'd0
   `define MODE_NAME  "exact"
+`endif
+
+`ifndef VEC_ROWS
+  `ifdef MODE_TSC
+    `define VEC_ROWS   "vectors/tsc/input_rows.hex"
+    `define VEC_COLS   "vectors/tsc/expected_cols.hex"
+    `define VEC_STATUS "vectors/tsc/expected_status.hex"
+  `else
+    `define VEC_ROWS   "vectors/exact/input_rows.hex"
+    `define VEC_COLS   "vectors/exact/expected_cols.hex"
+    `define VEC_STATUS "vectors/exact/expected_status.hex"
+  `endif
 `endif
 
 module tb_dct2d_top;
@@ -58,7 +69,7 @@ module tb_dct2d_top;
     reg [95:0] cols   [0:8*NB-1];
     reg [8:0]  status [0:NB-1];
 
-    integer i, ncol, nblk, errors, seed, first_out, cycle;
+    integer i, ncol, nblk, errors, seed, first_out, cycle, first_in, nin;
 
     // ------------------------------------------------------------ stimulus
     initial begin
@@ -92,11 +103,15 @@ module tb_dct2d_top;
 
     // ------------------------------------------------------------ checker
     initial begin
-        errors = 0; ncol = 0; nblk = 0; first_out = -1; cycle = 0;
+        errors = 0; ncol = 0; nblk = 0; first_out = -1; cycle = 0; first_in = -1; nin = 0;
     end
 
     always @(posedge clk) begin
         cycle = cycle + 1;
+        if (!rst && in_valid) begin
+            if (first_in < 0) first_in = cycle;
+            nin = nin + 1;
+        end
         if (!rst && out_valid) begin
             if (first_out < 0) first_out = cycle;
             if (out_coef !== cols[ncol]) begin
@@ -119,9 +134,13 @@ module tb_dct2d_top;
             end
             ncol = ncol + 1;
             if (ncol == 8*NB) begin
+                if (nin != 8*NB) begin
+                    errors = errors + 1;
+                    $display("INPUT COUNT ERROR: %0d rows sampled, expected %0d", nin, 8*NB);
+                end
                 if (errors == 0)
-                    $display("PASS: dct2d_top mode=%s gaps=%0d blocks=%0d columns=%0d first_output_cycle=%0d",
-                             `MODE_NAME, GAPS, NB, ncol, first_out);
+                    $display("PASS: dct2d_top mode=%s gaps=%0d blocks=%0d columns=%0d first_input_cycle=%0d first_output_cycle=%0d last_output_cycle=%0d cycles=%0d",
+                             `MODE_NAME, GAPS, NB, ncol, first_in, first_out, cycle, cycle - first_in + 1);
                 else
                     $display("FAIL: dct2d_top mode=%s gaps=%0d errors=%0d", `MODE_NAME, GAPS, errors);
                 $finish;

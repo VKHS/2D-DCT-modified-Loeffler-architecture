@@ -1,4 +1,5 @@
 import itertools
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -9,7 +10,7 @@ from loeffler2d import (EXACT, FixedPointConfig, ModifiedLoeffler2D, TSCConfig, 
                         loeffler_dct8_orthonormal, quantized_constants, threshold_table, triangle_mask)
 from loeffler2d.constants import ENGINE_ADDITIONS, ENGINE_MULTIPLICATIONS, constant_bits
 from loeffler2d.fixed_point import engine_ranges, required_engine_width, row_pass
-from loeffler2d.images import vector_blocks
+from loeffler2d.images import synthetic_scene, vector_blocks
 from loeffler2d.opcount import count_ops, full_counts, labels_from_replaced
 from loeffler2d.vectors import MODES, read_hex, unpack
 
@@ -137,3 +138,26 @@ def test_committed_vectors_match_model(mode):
     for b in range(nb):
         assert status[b] & 0xFF == sum(int(r) << i for i, r in enumerate(res.replaced[b]))
         assert (status[b] >> 8) & 1 == int(res.approx[b])
+
+
+def test_photo_pyramid_sizes_and_averaging():
+    pytest.importorskip("skimage")
+    from loeffler2d.photos import downscale, pyramid
+
+    pyr = pyramid("camera")
+    assert [im.shape for im in pyr.values()] == [(512, 512), (256, 256), (128, 128), (64, 64)]
+    a = pyr[1].astype(float)
+    assert np.array_equal(pyr[2], np.floor(a.reshape(256, 2, 256, 2).mean((1, 3)) + 0.5).astype(np.uint8))
+    assert np.array_equal(downscale(pyr[1], 4), pyr[4])
+
+
+def test_size_study_row_is_consistent():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from size_study import FILL_CYCLES, study_image
+
+    img = synthetic_scene(64, seed=3)
+    r = study_image(img)
+    assert r["blocks"] == 64 and r["cycles"] == 8 * 64 + FILL_CYCLES
+    assert 0.0 <= r["rows_replaced_t1"] <= r["rows_replaced_t3"] <= 100.0
+    assert r["col_mult_t1"] <= 88.0 and r["col_add_t1"] <= 232.0
+    assert r["max_err_exact"] < 1.0
