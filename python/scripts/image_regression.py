@@ -95,7 +95,11 @@ def main() -> int:
                     out / "hls_build.log")
         have_gpp = rc == 0
     if matlab:
-        versions.append(run(["octave", "--version"])[1].splitlines()[0] if matlab[0] == "octave" else "MATLAB")
+        if matlab[0] == "octave":
+            text = run(["octave", "--no-gui", "--version"])[1]
+            versions.append(next((ln for ln in text.splitlines() if ln.startswith("GNU Octave")), "GNU Octave"))
+        else:
+            versions.append("MATLAB")
 
     rows, failures = [], 0
     for tag, photo, k, w, h, nb in index:

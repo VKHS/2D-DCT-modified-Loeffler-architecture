@@ -39,7 +39,11 @@ jobs:
         run: bash scripts/run_image_regression.sh
       - name: Summary
         if: always()
-        run: cat build/image_regression/summary.md || true
+        run: |
+          cat build/image_regression/summary.md || true
+          echo "::group::rtl_cycles.csv"
+          cat build/image_regression/rtl_cycles.csv || true
+          echo "::endgroup::"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -66,6 +70,14 @@ jobs:
           cat build/artifacts/yosys/stat_xc7.txt
           cat build/artifacts/yosys/stat_xc7_lc.txt
           cat build/artifacts/yosys/inventory.txt
+      - name: Report bundle
+        run: |
+          echo "::group::bundle"
+          echo "BUNDLE-BEGIN"
+          tar -C build/artifacts -czf - yosys/version.txt yosys/stat_xc7.txt yosys/stat_xc7_lc.txt \
+              yosys/inventory.txt schematics/*.dot waveforms/tb_dct2d_top_tsc.vcd.gz | base64 -w 120
+          echo "BUNDLE-END"
+          echo "::endgroup::"
       - uses: actions/upload-artifact@v7
         with:
           name: design-artifacts
