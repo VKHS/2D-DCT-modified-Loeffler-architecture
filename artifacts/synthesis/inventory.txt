@@ -1,0 +1,318 @@
+
+13. Printing statistics.
+
+=== $paramod$00fd8ee4887a6c81076d90aea675603bfcb15944\loeffler_dct8 ===
+
+   Number of wires:                133
+   Number of wire bits:           2834
+   Number of public wires:          88
+   Number of public wire bits:    1888
+   Number of ports:                  8
+   Number of port bits:            262
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                112
+     $add_14                         4
+     $add_15                         4
+     $add_16                         5
+     $add_17                         8
+     $add_27                         2
+     $add_28                         1
+     $dff_14                        12
+     $dff_16                        39
+     $dff_25                         1
+     $dff_26                         1
+     $dff_28                         1
+     $dff_29                         8
+     $dff_91                         1
+     $mul_25                         1
+     $mul_26                         1
+     $mul_28                         1
+     $mul_29                         8
+     $sdff_7                         1
+     $sub_14                         4
+     $sub_15                         2
+     $sub_16                         4
+     $sub_29                         3
+
+=== $paramod$04d90dd116897ea6330ae42f301fae70894905ba\loeffler_dct8 ===
+
+   Number of wires:                128
+   Number of wire bits:           2277
+   Number of public wires:          88
+   Number of public wire bits:    1519
+   Number of ports:                  8
+   Number of port bits:            194
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                112
+     $add_11                         4
+     $add_12                         4
+     $add_13                         5
+     $add_14                         8
+     $add_24                         2
+     $add_25                         1
+     $dff_11                        12
+     $dff_13                        39
+     $dff_21                         1
+     $dff_22                         1
+     $dff_23                         1
+     $dff_25                         1
+     $dff_26                         8
+     $mul_22                         1
+     $mul_23                         1
+     $mul_25                         1
+     $mul_26                         8
+     $sdff_7                         1
+     $sub_11                         4
+     $sub_12                         2
+     $sub_13                         4
+     $sub_26                         3
+
+=== $paramod\transpose_buffer\W=s32'00000000000000000000000000001101 ===
+
+   Number of wires:                 27
+   Number of wire bits:            610
+   Number of public wires:          11
+   Number of public wire bits:     283
+   Number of ports:                  9
+   Number of port bits:            219
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 16
+     $and_1                          2
+     $eq_3                           1
+     $logic_and_1                    1
+     $mem_v2                         1
+     $mux_13                         8
+     $not_1                          1
+     $sdffe_1                        2
+
+=== $paramod\tsc_unit\W=s32'00000000000000000000000000001101 ===
+
+   Number of wires:                125
+   Number of wire bits:           1778
+   Number of public wires:          42
+   Number of public wire bits:     920
+   Number of ports:                 17
+   Number of port bits:            241
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                110
+     $add_15                         2
+     $add_16                         2
+     $add_17                        10
+     $add_2                          1
+     $add_5                          1
+     $dffe_1                         1
+     $dffe_104                       2
+     $dffe_17                        2
+     $dffe_3                         2
+     $dffe_4                         1
+     $eq_2                           2
+     $eq_3                           1
+     $ge_2                           1
+     $gt_5                           1
+     $le_3                           1
+     $logic_and_1                    4
+     $logic_not_3                    1
+     $logic_or_1                     1
+     $lt_17                          1
+     $mul_7                          1
+     $mux_1                          1
+     $mux_14                        16
+     $mux_17                         1
+     $mux_2                          1
+     $mux_4                          3
+     $ne_2                           1
+     $neg_14                        16
+     $not_1                          2
+     $reduce_and_2                   4
+     $reduce_and_3                   1
+     $reduce_bool_2                  2
+     $reduce_bool_3                  1
+     $sdff_1                         2
+     $sdffe_1                        2
+     $sdffe_2                        1
+     $sdffe_4                        1
+     $shiftx_160                     1
+     $sub_14                        16
+
+=== dct2d_controller ===
+
+   Number of wires:                 37
+   Number of wire bits:            100
+   Number of public wires:          16
+   Number of public wire bits:      37
+   Number of ports:                 14
+   Number of port bits:             28
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 30
+     $add_3                          2
+     $and_8                          1
+     $eq_3                           3
+     $logic_and_1                    1
+     $mux_1                          3
+     $ne_3                           1
+     $neg_4                          1
+     $not_1                          1
+     $not_8                          1
+     $or_1                           1
+     $or_8                           1
+     $reduce_and_2                   2
+     $reduce_bool_2                  1
+     $reduce_or_2                    1
+     $sdff_1                         1
+     $sdffe_1                        3
+     $sdffe_3                        2
+     $sdffe_8                        2
+     $shift_8                        2
+
+=== dct2d_top ===
+
+   Number of wires:                 77
+   Number of wire bits:           1279
+   Number of public wires:          46
+   Number of public wire bits:     829
+   Number of ports:                 17
+   Number of port bits:            198
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 58
+     $add_13                         8
+     $add_2                          1
+     $add_3                          2
+     $add_4                          4
+     $dff_1                          2
+     $dff_3                          1
+     $dff_8                          1
+     $gt_4                           8
+     $logic_and_1                    9
+     $not_1                          8
+     $paramod$00fd8ee4887a6c81076d90aea675603bfcb15944\loeffler_dct8      1
+     $paramod$04d90dd116897ea6330ae42f301fae70894905ba\loeffler_dct8      1
+     $paramod\transpose_buffer\W=s32'00000000000000000000000000001101      1
+     $paramod\tsc_unit\W=s32'00000000000000000000000000001101      1
+     $sdff_1                         1
+     $sdff_12                        8
+     dct2d_controller                1
+
+=== design hierarchy ===
+
+   dct2d_top                         1
+     $paramod$00fd8ee4887a6c81076d90aea675603bfcb15944\loeffler_dct8      1
+     $paramod$04d90dd116897ea6330ae42f301fae70894905ba\loeffler_dct8      1
+     $paramod\transpose_buffer\W=s32'00000000000000000000000000001101      1
+     $paramod\tsc_unit\W=s32'00000000000000000000000000001101      1
+     dct2d_controller                1
+
+   Number of wires:                527
+   Number of wire bits:           8878
+   Number of public wires:         291
+   Number of public wire bits:    5476
+   Number of ports:                 73
+   Number of port bits:           1142
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                433
+     $add_11                         4
+     $add_12                         4
+     $add_13                        13
+     $add_14                        12
+     $add_15                         6
+     $add_16                         7
+     $add_17                        18
+     $add_2                          2
+     $add_24                         2
+     $add_25                         1
+     $add_27                         2
+     $add_28                         1
+     $add_3                          4
+     $add_4                          4
+     $add_5                          1
+     $and_1                          2
+     $and_8                          1
+     $dff_1                          2
+     $dff_11                        12
+     $dff_13                        39
+     $dff_14                        12
+     $dff_16                        39
+     $dff_21                         1
+     $dff_22                         1
+     $dff_23                         1
+     $dff_25                         2
+     $dff_26                         9
+     $dff_28                         1
+     $dff_29                         8
+     $dff_3                          1
+     $dff_8                          1
+     $dff_91                         1
+     $dffe_1                         1
+     $dffe_104                       2
+     $dffe_17                        2
+     $dffe_3                         2
+     $dffe_4                         1
+     $eq_2                           2
+     $eq_3                           5
+     $ge_2                           1
+     $gt_4                           8
+     $gt_5                           1
+     $le_3                           1
+     $logic_and_1                   15
+     $logic_not_3                    1
+     $logic_or_1                     1
+     $lt_17                          1
+     $mem_v2                         1
+     $mul_22                         1
+     $mul_23                         1
+     $mul_25                         2
+     $mul_26                         9
+     $mul_28                         1
+     $mul_29                         8
+     $mul_7                          1
+     $mux_1                          4
+     $mux_13                         8
+     $mux_14                        16
+     $mux_17                         1
+     $mux_2                          1
+     $mux_4                          3
+     $ne_2                           1
+     $ne_3                           1
+     $neg_14                        16
+     $neg_4                          1
+     $not_1                         12
+     $not_8                          1
+     $or_1                           1
+     $or_8                           1
+     $reduce_and_2                   6
+     $reduce_and_3                   1
+     $reduce_bool_2                  3
+     $reduce_bool_3                  1
+     $reduce_or_2                    1
+     $sdff_1                         4
+     $sdff_12                        8
+     $sdff_7                         2
+     $sdffe_1                        7
+     $sdffe_2                        1
+     $sdffe_3                        2
+     $sdffe_4                        1
+     $sdffe_8                        2
+     $shift_8                        2
+     $shiftx_160                     1
+     $sub_11                         4
+     $sub_12                         2
+     $sub_13                         4
+     $sub_14                        20
+     $sub_15                         2
+     $sub_16                         4
+     $sub_26                         3
+     $sub_29                         3
+

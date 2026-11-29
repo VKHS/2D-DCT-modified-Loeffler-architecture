@@ -40,14 +40,16 @@ Artix-7 FPGA at **207 MHz**.
 | folder | content |
 |---|---|
 | [`python/loeffler2d`](python/loeffler2d) | golden model: float and bit-accurate Loeffler engines, TSC unit, 2-D processor, operation counting, JPEG-style codec loop |
-| [`python/tests`](python/tests) | 17 unit tests: algorithm, word lengths, TSC behaviour, vectors |
-| [`python/scripts`](python/scripts) | vector generator, figure generator, evaluation table, RTL constant generator, VCD waveform plotter |
+| [`python/tests`](python/tests) | 19 unit tests: algorithm, word lengths, TSC behaviour, vectors, photo pyramid, size study |
+| [`python/scripts`](python/scripts) | vector generators, figure generators, evaluation table, photo size study, full-photo regression, synthesis report, RTL constant generator, VCD waveform plotter |
 | [`matlab`](matlab) | MATLAB / Octave model, demo, smoke test |
 | [`rtl`](rtl) | Verilog-2001 RTL: engine, TSC unit, in-place transpose, controller, top; self-checking test benches; Vivado synthesis script |
 | [`hls`](hls) | Vitis HLS C++ (DATAFLOW, II = 1 loops), C-simulation test bench, `run_hls.tcl` |
 | [`vectors`](vectors) | golden vectors shared by every test bench |
-| [`docs`](docs) | [architecture reference](docs/architecture.md), [verification](docs/verification.md), figures |
-| [`scripts`](scripts) | `smoke_test.sh`, Icarus and xsim regressions |
+| [`results`](results) | photo size study (64 images) and full-photo regression of RTL, HLS and MATLAB |
+| [`artifacts`](artifacts) | design artifacts: Yosys synthesis statistics, schematics, test-bench waveform with GTKWave layout |
+| [`docs`](docs) | [architecture](docs/architecture.md), [implementation details](docs/implementation.md), [verification](docs/verification.md), [photo sources](docs/image_sources.md), figures |
+| [`scripts`](scripts) | `smoke_test.sh`, Icarus and xsim regressions, `run_image_regression.sh`, `make_artifacts.sh` |
 
 ## Quick start
 
@@ -63,13 +65,20 @@ SKIPPED for each:
 
 | stage | tool | checks |
 |---|---|---|
-| Python model | pytest | 17 tests: engines, word lengths, TSC behaviour, committed vectors |
+| Python model | pytest | 19 tests: engines, word lengths, TSC behaviour, committed vectors, photo pyramid |
 | HLS C-simulation | g++ | `hls/` on both vector sets (63 blocks each) |
 | Verilog RTL | Icarus Verilog | engine on 512 vectors; `dct2d_top` in two modes, back-to-back and with idle cycles |
 | MATLAB model | Octave or MATLAB | `matlab/smoke_test_matlab.m` on both vector sets |
 
-A stage whose tool is missing is skipped; the GitHub workflow installs Icarus Verilog and
-Octave and runs all four stages on every push.
+A stage whose tool is missing is skipped. The GitHub workflow runs three jobs on every push:
+the smoke test; the full-photo regression (16 photos at 4 sizes through the RTL, the HLS C++
+and MATLAB, section 7); and the design artifacts (Yosys synthesis, schematics, waveform,
+section 8), which are attached to the run.
+
+```bash
+bash scripts/run_image_regression.sh   # every photo and size: RTL (iverilog), HLS (g++), MATLAB (Octave)
+bash scripts/make_artifacts.sh         # Yosys statistics, schematics, VCD (yosys, graphviz, iverilog)
+```
 
 ---
 
@@ -265,9 +274,98 @@ t0 ≤ 0.003 on these four images and grows fastest for the smooth *moon*.
 
 ![Rate-distortion](docs/figures/rate_distortion.png)
 
+## 7. Experiments with photos at several sizes
+
+The results above use eight images at their native sizes. To see how the processor behaves
+across resolutions, 16 photos (medical, astronomy, microscopy, landscape, macro, still life,
+scenes and textures; [sources](docs/image_sources.md)) each run at four sizes: the photo
+cropped to a multiple of 64 pixels, and its area-averaged 1/2, 1/4 and 1/8 versions. That
+gives 64 images from 48 × 32 to 1408 × 1408 pixels and 123 505 blocks; no image is upsampled.
+
+![Photo set](docs/figures/photo_set.png)
+
+![The same scenes at four sizes](docs/figures/size_pyramid.png)
+
+At a lower resolution every 8 × 8 block covers more of the scene, so the rows of a block
+differ more and fewer are replaced: 51 % of the rows of the retina photo at 1408 × 1408 and
+25 % at 176 × 176, 43 % and 14 % for the rocket photo. Stage 2 acts almost only on flat
+areas such as the black surround of the retina, where 12–18 % of the blocks are
+approximated.
+
+![Metrics against image size](docs/figures/size_metrics.png)
+
+Mean over the 16 photos (`python3 python/scripts/size_study.py`; every photo and size in
+[results/size_study.md](results/size_study.md)):
+
+| size | rows replaced, t0 = 0.001 / 0.003 | blocks approximated, t0 = 0.001 / 0.003 | column mult / block | column add / block | JPEG q75 ΔPSNR (dB), t0 = 0.001 / 0.003 |
+|---|---|---|---|---|---|
+| 1/1 | 24.0 % / 33.7 % | 1.4 % / 10.3 % | 84.1 / 77.6 | 206.9 / 181.6 | −0.15 / −0.28 |
+| 1/2 | 17.9 % / 26.7 % | 1.1 % / 7.9 % | 84.8 / 79.8 | 217.0 / 195.0 | −0.11 / −0.21 |
+| 1/4 | 13.9 % / 21.2 % | 0.8 % / 6.6 % | 85.5 / 81.5 | 220.2 / 205.8 | −0.05 / −0.14 |
+| 1/8 | 9.0 % / 14.4 % | 0.7 % / 2.7 % | 86.3 / 84.6 | 224.5 / 216.4 | −0.03 / −0.06 |
+
+* **Savings grow with resolution.** From 1/8 to full size the replaced rows rise from 3 % to
+  54 % on the cell photo, from 8 % to 37 % on the flower and from 25 % to 51 % on the retina,
+  whose column pass then needs 68 multiplications and 162 additions per block (72 % of the
+  exact transform). Textures (grass, gravel) and the noisy background of the deep field keep
+  nearly all rows at every size; the motion-blurred clock peaks at the 1/2 and 1/4 sizes.
+* **The codec cost follows the image content.** At full size 13 of the 16 photos lose at
+  most 0.07 dB at quality 75. The three exceptions, cell (−1.41 dB), retina (−0.48 dB) and
+  clock (−0.20 dB), are the three photos with the highest PSNR at quality 75 (47–50 dB):
+  on smooth content the codec error is small, and the replacement error, bounded by a
+  threshold in units of the full 8-bit range, becomes the larger part.
+* **The moon sample** is stored at twice its native resolution (every pixel row and column
+  appears twice), so 60 % of its rows are replaced at full size and 14–19 % at the
+  reduced sizes.
+
+### 7.1 Every photo through the RTL, the HLS C++ and MATLAB
+
+`bash scripts/run_image_regression.sh` writes the golden vectors of all 64 images in both
+modes and runs them through every implementation; the workflow runs it on every push
+([results/image_regression.md](results/image_regression.md)):
+
+| implementation | tool | images × modes | blocks per mode | result |
+|---|---|---|---|---|
+| Verilog RTL (`tb_dct2d_top.v`) | Icarus Verilog 12 | 64 × 2 | 123 505 | 128 of 128 runs bit-exact; 8 × blocks + 25 cycles in every run |
+| HLS C++ | g++ | 64 × 2 | 123 505 | bit-exact |
+| MATLAB model | GNU Octave | 16 (1/8 size) × 2 | 1 453 | bit-exact |
+
+![Frame rate](docs/figures/throughput.png)
+
+The measured schedule, 8 cycles per block plus 25 to fill the pipeline, gives 1.656
+Gpixel/s at the 207 MHz of the paper: 799 frames/s at 1920 × 1080 and 200 frames/s at
+3840 × 2160.
+
+## 8. Implementation details and design artifacts
+
+[docs/implementation.md](docs/implementation.md) gives the number format of every signal,
+the registers and operators of every module, the interface protocol, the HLS structure, the
+software models and the experiment pipeline.
+
+![Resources per module](docs/figures/resources_xc7.png)
+
+Yosys (`synth_xilinx -family xc7`, hierarchy kept) maps the Verilog to 4 248 LUTs, 1 871
+flip-flops, 132 SRL16E, 439 CARRY4 and 22 DSP48E1, one per multiplier. The transpose buffer
+takes 52 % of the LUTs: it writes a row and reads a column of eight words in the same clock,
+in either orientation, so its 64 words are flip-flops behind 16:1 read multiplexers. The
+two SAD datapaths of the TSC unit take another 19 %. These are open-source synthesis counts
+for this Verilog; `vivado -mode batch -source rtl/synth/synth_artix7.tcl` gives the Vivado
+utilisation, timing and power.
+
+| artifact | location |
+|---|---|
+| cell statistics per module, word-level operator inventory | [`artifacts/synthesis/`](artifacts/synthesis) |
+| schematics of the five modules (SVG and Graphviz source) | [`artifacts/schematics/`](artifacts/schematics) |
+| VCD of the `tsc` test-bench run and a GTKWave layout | [`artifacts/waveforms/`](artifacts/waveforms) |
+| mapped netlists (JSON, Verilog), Yosys logs, every simulation log | workflow artifacts `design-artifacts` and `photo-regression` of each run |
+
+```bash
+gtkwave artifacts/waveforms/tb_dct2d_top_tsc.vcd.gz artifacts/waveforms/dct2d_top.gtkw
+```
+
 ---
 
-## 7. Implementations
+## 9. Implementations
 
 ### Python
 
@@ -321,24 +419,31 @@ column pass (column engine + normalisation + zone) form a `DATAFLOW` region whos
 exceeds its declared width, so both builds produce the same integers. The part and the clock
 come from `DCT_PART` and `DCT_CLK_NS` (default `xc7a100tcsg324-1`, 5 ns).
 
-## 8. Verification
+## 10. Verification
 
 Every implementation is checked against the same golden vectors from the Python model
 (63 blocks in two modes, plus 512 engine vectors): extreme sign patterns of every DCT basis
 function, ramps, edges, checkerboards, flat and near-flat blocks, noise and natural-image
 crops. The Verilog test bench checks every coefficient, the column order and the per-block TSC
-status, with and without idle cycles between input rows. Details:
+status, with and without idle cycles between input rows. The full-photo regression adds
+123 505 blocks per mode from 64 photo images (section 7.1). Details:
 [docs/verification.md](docs/verification.md).
 
-## 9. Reproducing the figures
+## 11. Reproducing the figures and results
 
 ```bash
-make figures       # Icarus run with a VCD dump, then python/scripts/make_figures.py
+make figures            # Icarus run with a VCD dump, then every figure
+make sizes              # photo size study: results/size_study.{csv,md}
+make photo-regression   # 64 photo images through RTL, HLS and MATLAB
+make artifacts          # Yosys statistics, schematics, waveform -> build/artifacts
 ```
 
 `python3 python/scripts/make_figures.py` without `--vcd` redraws every figure except the
-waveform and the schedule. The test images come from scikit-image (`camera`, `moon`,
-`coffee`, `chelsea`, `brick`, `gravel`, `clock`, `rocket`).
+waveform and the schedule; `--only sizes` redraws the photo figures from
+`results/size_study.csv` and the RTL cycle counts in `results/rtl_cycles.csv`.
+`python3 python/scripts/synth_report.py --figure docs/figures/resources_xc7.png` redraws the
+resource figure from `artifacts/synthesis/stat_xc7.txt`. The images come from scikit-image
+and scikit-learn ([photo sources](docs/image_sources.md)).
 
 ## Citation
 

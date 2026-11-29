@@ -13,6 +13,7 @@ Bit-accurate model of the processor, equal to `python/loeffler2d`, `rtl/` and `h
 | `ldct_constants.m`, `threshold_table.m`, `triangle_mask.m`, `dct_matrix8.m` | constants and tables |
 | `read_vectors.m`, `read_hex_lines.m` | golden-vector reader |
 | `smoke_test_matlab.m` | checks the model against `vectors/exact` and `vectors/tsc` |
+| `check_vector_dir.m` | checks the model against any vector set, e.g. the photo sets of `python/scripts/gen_image_vectors.py` |
 | `demo_modified_loeffler.m` | exact vs. TSC on an image, JPEG-style quantisation, decision maps |
 
 ```matlab
@@ -21,6 +22,8 @@ smoke_test_matlab            % PASS: MATLAB model matches the golden vectors
 demo_modified_loeffler       % figures + PSNR report
 ```
 
-Octave: `octave --no-gui --eval "cd matlab; smoke_test_matlab"`. No toolbox is required;
+Octave: `octave --no-gui --eval "cd matlab; smoke_test_matlab"`. Photo sets:
+`octave --no-gui --eval "cd matlab; check_vector_dir('../build/image_vectors/retina_8')"` after
+`python3 python/scripts/gen_image_vectors.py --scales 8`. No toolbox is required;
 the demo uses `cameraman.tif` when the Image Processing Toolbox is installed and a synthetic
 scene otherwise.
