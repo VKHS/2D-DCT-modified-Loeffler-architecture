@@ -9,8 +9,8 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install simulators and Octave
@@ -25,8 +25,8 @@ jobs:
   photo-regression:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install simulators and Octave
@@ -40,7 +40,7 @@ jobs:
       - name: Summary
         if: always()
         run: cat build/image_regression/summary.md || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: photo-regression
@@ -53,7 +53,7 @@ jobs:
   design-artifacts:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Yosys, Graphviz and Icarus Verilog
         run: |
           sudo apt-get update
@@ -66,7 +66,7 @@ jobs:
           cat build/artifacts/yosys/stat_xc7.txt
           cat build/artifacts/yosys/stat_xc7_lc.txt
           cat build/artifacts/yosys/inventory.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: design-artifacts
           path: build/artifacts/
