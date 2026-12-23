@@ -1,7 +1,7 @@
 function Y = loeffler_dct8_fixed(X, cf)
 %LOEFFLER_DCT8_FIXED Bit-accurate integer 8-point Loeffler DCT (rows of X).
 %   Y = LOEFFLER_DCT8_FIXED(X, CF) transforms every row of the integer N-by-8
-%   matrix X exactly like rtl/loeffler_dct8.v: constants round(c*2^CF), each
+%   matrix X exactly like rtl/row_parallel/loeffler_dct8.v: constants round(c*2^CF), each
 %   rotation output formed from full-precision products and rounded once,
 %       yp = floor((K*(xp+xq) + A*xq + 2^(CF-1)) / 2^CF).
 %   The output has scale sqrt(8) and the LSB weight of the input.

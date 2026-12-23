@@ -1,0 +1,202 @@
+9. Printing statistics.
+
+=== $paramod$21226c9b17dc6ea2e276aedfc8e2f906c8149d18\core_ssu ===
+
+   Number of wires:                  3
+   Number of wire bits:            128
+   Number of public wires:           3
+   Number of public wire bits:     128
+   Number of ports:                  2
+   Number of port bits:             96
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                  4
+     LUT2                            4
+
+   Estimated number of LCs:          2
+
+=== $paramod$86bf43cb9182cdad20cc01896fffbab506d15d62\core_dct_engine ===
+
+   Number of wires:                205
+   Number of wire bits:           3373
+   Number of public wires:          88
+   Number of public wire bits:    1604
+   Number of ports:                  8
+   Number of port bits:            198
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                858
+     $paramod$21226c9b17dc6ea2e276aedfc8e2f906c8149d18\core_ssu      3
+     $paramod$ec7d1ed4c15adfcc9136513be6363d49182ac2d8\core_ssu      2
+     CARRY4                         98
+     DSP48E1                        11
+     FDRE                          339
+     INV                             6
+     LUT2                          323
+     LUT3                            2
+     LUT4                           74
+
+   Estimated number of LCs:        200
+
+=== $paramod$ec7d1ed4c15adfcc9136513be6363d49182ac2d8\core_ssu ===
+
+   Number of wires:                  3
+   Number of wire bits:            224
+   Number of public wires:           3
+   Number of public wire bits:     224
+   Number of ports:                  2
+   Number of port bits:            192
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                  8
+     LUT2                            8
+
+   Estimated number of LCs:          4
+
+=== $paramod\core_register_bank\W=s32'00000000000000000000000000001100 ===
+
+   Number of wires:                 57
+   Number of wire bits:            147
+   Number of public wires:          24
+   Number of public wire bits:      76
+   Number of ports:                 14
+   Number of port bits:             46
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 72
+     CARRY4                          1
+     FDRE                           30
+     INV                             1
+     LUT2                            8
+     LUT3                            3
+     LUT4                            6
+     LUT5                            4
+     LUT6                           13
+     MUXF7                           2
+     RAM64M                          4
+
+   Estimated number of LCs:         26
+
+=== $paramod\core_tsc\W=s32'00000000000000000000000000001100 ===
+
+   Number of wires:                189
+   Number of wire bits:           1509
+   Number of public wires:          27
+   Number of public wire bits:     366
+   Number of ports:                 17
+   Number of port bits:            221
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                443
+     CARRY4                         58
+     FDRE                           59
+     INV                            96
+     LUT2                          114
+     LUT3                            5
+     LUT4                           10
+     LUT5                           12
+     LUT6                           82
+     MUXF7                           5
+     MUXF8                           2
+
+   Estimated number of LCs:        159
+
+=== core_controller ===
+
+   Number of wires:                 43
+   Number of wire bits:             94
+   Number of public wires:          20
+   Number of public wire bits:      34
+   Number of ports:                 18
+   Number of port bits:             30
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 43
+     CARRY4                          2
+     FDRE                           19
+     FDSE                            1
+     INV                             2
+     LUT2                            9
+     LUT3                            5
+     LUT4                            1
+     LUT5                            3
+     LUT6                            1
+
+   Estimated number of LCs:         12
+
+=== dct2d_core_top ===
+
+   Number of wires:                149
+   Number of wire bits:            753
+   Number of public wires:          47
+   Number of public wire bits:     468
+   Number of ports:                 20
+   Number of port bits:             65
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                413
+     $paramod$86bf43cb9182cdad20cc01896fffbab506d15d62\core_dct_engine      1
+     $paramod\core_register_bank\W=s32'00000000000000000000000000001100      1
+     $paramod\core_tsc\W=s32'00000000000000000000000000001100      1
+     BUFG                            1
+     CARRY4                          4
+     FDRE                          206
+     IBUF                           26
+     INV                             8
+     LUT2                           19
+     LUT3                           22
+     LUT4                           11
+     LUT5                           29
+     LUT6                           41
+     MUXF7                           3
+     OBUF                           39
+     core_controller                 1
+
+   Estimated number of LCs:        103
+
+=== design hierarchy ===
+
+   dct2d_core_top                    1
+     $paramod$86bf43cb9182cdad20cc01896fffbab506d15d62\core_dct_engine      1
+       $paramod$21226c9b17dc6ea2e276aedfc8e2f906c8149d18\core_ssu      3
+       $paramod$ec7d1ed4c15adfcc9136513be6363d49182ac2d8\core_ssu      2
+     $paramod\core_register_bank\W=s32'00000000000000000000000000001100      1
+     $paramod\core_tsc\W=s32'00000000000000000000000000001100      1
+     core_controller                 1
+
+   Number of wires:                658
+   Number of wire bits:           6708
+   Number of public wires:         221
+   Number of public wire bits:    3380
+   Number of ports:                 87
+   Number of port bits:           1232
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               1848
+     BUFG                            1
+     CARRY4                        163
+     DSP48E1                        11
+     FDRE                          653
+     FDSE                            1
+     IBUF                           26
+     INV                           113
+     LUT2                          501
+     LUT3                           37
+     LUT4                          102
+     LUT5                           48
+     LUT6                          137
+     MUXF7                          10
+     MUXF8                           2
+     OBUF                           39
+     RAM64M                          4
+
+   Estimated number of LCs:        505
+

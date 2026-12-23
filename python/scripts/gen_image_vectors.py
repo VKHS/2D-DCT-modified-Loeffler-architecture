@@ -4,8 +4,8 @@
     python3 python/scripts/gen_image_vectors.py                       # all 16 photos x 4 sizes
     python3 python/scripts/gen_image_vectors.py --scales 8 --photos retina camera
 
-Writes <out>/<photo>_<k>/{exact,tsc}/ in the format of vectors/ (without the CSV
-copy) and <out>/index.txt with one line per set: name photo k width height blocks.
+Writes <out>/<photo>_<k>/<architecture>/{exact,tsc}/ in the format of vectors/ and
+<out>/index.txt with one line per photo and size: name photo k width height blocks.
 The blocks of a photo are in raster order, rows of a block top to bottom.
 """
 
@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "python"))
 
 from loeffler2d.photos import PHOTO_NAMES, SCALES, pyramid  # noqa: E402
 from loeffler2d.reference import blockify  # noqa: E402
-from loeffler2d.vectors import MODES, generate_mode  # noqa: E402
+from loeffler2d.vectors import ARCHITECTURES, MODES, write_set  # noqa: E402
 
 
 def main() -> None:
@@ -31,19 +31,18 @@ def main() -> None:
     ap.add_argument("--photos", nargs="+", default=list(PHOTO_NAMES))
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
-    index = []
-    total = 0
-    t0 = time.time()
+    index, total, t0 = [], 0, time.time()
     for name in a.photos:
         for k, img in pyramid(name, tuple(a.scales)).items():
             tag = f"{name}_{k}"
             blocks = blockify(img).reshape(-1, 8, 8)
-            for mode in MODES:
-                generate_mode(a.out / tag, blocks, mode, write_csv=False)
+            for arch in ARCHITECTURES:
+                for mode, tsc in MODES.items():
+                    write_set(a.out / tag / arch / mode, blocks, arch, tsc)
             index.append(f"{tag} {name} {k} {img.shape[1]} {img.shape[0]} {len(blocks)}")
             total += len(blocks)
     (a.out / "index.txt").write_text("\n".join(index) + "\n")
-    print(f"{len(index)} sets, {total} blocks per mode -> {a.out} ({time.time() - t0:.0f} s)")
+    print(f"{len(index)} photo sets, {total} blocks per architecture and mode -> {a.out} ({time.time() - t0:.0f} s)")
 
 
 if __name__ == "__main__":

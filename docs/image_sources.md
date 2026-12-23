@@ -1,9 +1,10 @@
 # Photo sources
 
 The photos of the size study ship with [scikit-image](https://scikit-image.org) and
-[scikit-learn](https://scikit-learn.org) and are loaded from the installed packages; the
-repository does not contain the image files. The figures show 8-bit luma versions,
-centre-cropped to a multiple of 64 pixels and reduced in size.
+[scikit-learn](https://scikit-learn.org) and are loaded from the installed packages. The
+figures show 8-bit luma versions, centre-cropped to a multiple of 64 pixels and reduced in
+size. The browser demo contains grey versions of `camera`, `rocket`, `coffee` and `retina`
+([`samples.js`](demo/samples.js)).
 
 | photo | package | content | original size | source | licence |
 |---|---|---|---|---|---|

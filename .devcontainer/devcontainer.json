@@ -1,0 +1,10 @@
+{
+  "name": "2-D DCT processor",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends iverilog yosys octave nodejs && pip install -r python/requirements.txt",
+  "customizations": {
+    "vscode": {
+      "extensions": ["mshr-h.veriloghdl", "ms-python.python", "ms-toolsai.jupyter"]
+    }
+  }
+}

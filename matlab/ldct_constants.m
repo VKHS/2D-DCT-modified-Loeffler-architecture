@@ -2,7 +2,7 @@ function K = ldct_constants(cf)
 %LDCT_CONSTANTS Rotation constants of the 8-point modified Loeffler engine.
 %   K = LDCT_CONSTANTS() returns the floating-point constants.
 %   K = LDCT_CONSTANTS(CF) returns round(c * 2^CF), bit-exact with the RTL
-%   (rtl/loeffler_dct8.v) and HLS code (hls/dct2d_loeffler.cpp).
+%   and HLS code: CF = 10 in the 12-bit core, CF = 13 in the row-parallel variant.
 %
 %   Every rotation of the engine uses the 3-multiplier form
 %       z = K*(xp + xq),   yp = z + A*xq,   yq = z - B*xp

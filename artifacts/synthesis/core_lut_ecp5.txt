@@ -1,0 +1,10 @@
+"nextpnr-ecp5" -- Next Generation Place and Route (Version 0.9-3)
+seed 1: 147.41 MHz longest path u_tsc.limit_TRELLIS_FF_Q_4.Q -> kept_TRELLIS_FF_Q_68.CE, 2.03 ns logic, 4.75 ns routing
+seed 2: 140.04 MHz longest path u_engine.t6_TRELLIS_FF_Q_6.Q -> u_engine.p1a_TRELLIS_FF_Q.M, 2.30 ns logic, 4.84 ns routing
+seed 3: 145.10 MHz longest path u_engine.t6_TRELLIS_FF_Q_6.Q -> u_engine.p1a_TRELLIS_FF_Q.M, 2.30 ns logic, 4.60 ns routing
+Total LUT4s:      2772/24288    11%
+Total DFFs:       960/24288     3%
+MULT18X18D:       0/     28     0%
+TRELLIS_FF:     960/  24288     3%
+TRELLIS_COMB:    3050/  24288    12%
+TRELLIS_RAMW:      12/   3036     0%

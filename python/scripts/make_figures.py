@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """Regenerate every figure of docs/figures.
 
-    python3 python/scripts/make_figures.py                 # diagrams + measured plots
-    python3 python/scripts/make_figures.py --vcd build/tb_dct2d_top.vcd   # + waveform, schedule
-    python3 python/scripts/make_figures.py --only sizes    # size study (results/size_study.csv)
+    python3 python/scripts/make_figures.py                    # everything
+    python3 python/scripts/make_figures.py --only diagrams    # one group
 
-The waveform and schedule figures need a VCD of rtl/tb/tb_dct2d_top.v run with
-the tsc vectors and +vcd (see scripts/run_rtl_sim.sh). The size-study figures
-read results/size_study.csv (python/scripts/size_study.py) and, for the
-throughput plot, the RTL cycle counts of the photo regression if present.
+Groups
+    diagrams    block diagrams of both architectures
+    results     paper results, TSC decisions and quality, accuracy, savings, photos
+    sizes       size study (results/size_study.csv), frame rate (results/rtl_clocks.csv)
+    waveforms   timing diagrams from build/tb_core.vcd, tb_row_parallel.vcd and tb_axis.vcd,
+                written by DCT_VCD=1 bash scripts/run_rtl_sim.sh; skipped without them
+    synthesis   cells per module from artifacts/synthesis
+    animation   the processor at work (processor.gif)
 """
 
 from __future__ import annotations
@@ -18,37 +21,47 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 
-import fig_analysis  # noqa: E402
-import fig_diagrams  # noqa: E402
+import fig_animation  # noqa: E402
+import fig_core  # noqa: E402
+import fig_results  # noqa: E402
+import fig_row_parallel  # noqa: E402
 import fig_sizes  # noqa: E402
-import plot_waveform  # noqa: E402
+import fig_waveform  # noqa: E402
+import synth_report  # noqa: E402
 
-ROOT = HERE.parents[1]
+
+def diagrams(out: Path) -> None:
+    fig_core.make_all(out)
+    fig_row_parallel.make_all(out)
+
+
+def waveforms(out: Path) -> None:
+    fig_waveform.make_all(out, *(ROOT / "build" / f"tb_{n}.vcd" for n in ("core", "row_parallel", "axis")))
+
+
+def synthesis(out: Path) -> None:
+    synth_report.figure(ROOT / "artifacts" / "synthesis", out / "resources.png")
+
+
+def animation(out: Path) -> None:
+    fig_animation.make(out / "processor.gif")
+
+
+GROUPS = {"diagrams": diagrams, "results": fig_results.make_all, "sizes": fig_sizes.make_all, "waveforms": waveforms,
+          "synthesis": synthesis, "animation": animation}
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=str(ROOT / "docs" / "figures"))
-    ap.add_argument("--vcd", default=None)
-    ap.add_argument("--only", choices=("diagrams", "analysis", "sizes", "waveform"), default=None)
-    ap.add_argument("--rtl-cycles", default=str(ROOT / "results" / "rtl_cycles.csv"),
-                    help="rtl_cycles.csv of the photo regression (measured cycles for the throughput plot)")
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--out", type=Path, default=ROOT / "docs" / "figures")
+    ap.add_argument("--only", choices=tuple(GROUPS), nargs="+", default=list(GROUPS))
     a = ap.parse_args()
-    out = Path(a.out)
-    if a.only in (None, "diagrams"):
-        fig_diagrams.make_all(out)
-        print("diagrams  ->", out)
-    if a.only in (None, "analysis"):
-        fig_analysis.make_all(out)
-        print("analysis  ->", out)
-    if a.only in (None, "sizes"):
-        fig_sizes.make_all(out, measured=fig_sizes.measured_cycles(Path(a.rtl_cycles)))
-        print("sizes     ->", out)
-    if a.vcd:
-        plot_waveform.main(a.vcd, str(out))
-        print("waveform  ->", out)
+    for name in a.only:
+        GROUPS[name](a.out)
+        print(f"{name:10s} -> {a.out}", flush=True)
 
 
 if __name__ == "__main__":

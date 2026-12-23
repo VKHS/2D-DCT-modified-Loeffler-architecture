@@ -1,0 +1,97 @@
+CAPI=2:
+
+name: vkhs:dsp:dct2d_loeffler:2.0.0
+description: 2-D DCT processor on one modified Loeffler engine with a unit that reuses similar rows
+
+filesets:
+  core:                               # processor of the paper, valid/ready ports
+    files:
+      - rtl/core/core_ssu.v
+      - rtl/core/core_dct_engine.v
+      - rtl/core/core_tsc.v
+      - rtl/core/core_register_bank.v
+      - rtl/core/core_controller.v
+      - rtl/core/dct2d_core_top.v
+    file_type: verilogSource
+
+  axi:                                # the same with AXI4-Stream ports
+    files:
+      - rtl/axi/axis_buffer.v
+      - rtl/axi/dct2d_axis.v
+    file_type: verilogSource
+
+  row_parallel:                       # two engines, one row of eight pixels per clock
+    files:
+      - rtl/row_parallel/loeffler_dct8.v
+      - rtl/row_parallel/tsc_unit.v
+      - rtl/row_parallel/transpose_buffer.v
+      - rtl/row_parallel/dct2d_controller.v
+      - rtl/row_parallel/dct2d_top.v
+    file_type: verilogSource
+
+  tb_core:
+    files:
+      - rtl/tb/core_monitor.v
+      - rtl/tb/tb_core.v
+    file_type: verilogSource
+
+  tb_axis:
+    files:
+      - rtl/tb/tb_axis.v
+    file_type: verilogSource
+
+  vectors:
+    files:
+      - vectors/core/tsc/config.txt: {copyto: vectors/core/tsc/config.txt}
+      - vectors/core/tsc/input_rows.hex: {copyto: vectors/core/tsc/input_rows.hex}
+      - vectors/core/tsc/expected_cols.hex: {copyto: vectors/core/tsc/expected_cols.hex}
+      - vectors/core/tsc/expected_status.hex: {copyto: vectors/core/tsc/expected_status.hex}
+    file_type: user
+
+targets:
+  default: &default
+    filesets: [core, axi]
+    toplevel: dct2d_axis
+
+  row_parallel:
+    filesets: [row_parallel]
+    toplevel: dct2d_top
+
+  sim: &sim
+    description: Test bench of the processor with the golden vectors
+    flow: sim
+    flow_options:
+      tool: icarus
+      iverilog_options: [-g2005]
+    filesets: [core, tb_core, vectors]
+    toplevel: tb_core
+    parameters: [stall_in, stall_out, seed]
+
+  sim_axis:
+    <<: *sim
+    description: Test bench of the AXI4-Stream version
+    filesets: [core, axi, tb_axis, vectors]
+    toplevel: tb_axis
+    parameters: [frame, stall_in, stall_out, seed]
+
+parameters:
+  frame:
+    datatype: int
+    default: 1
+    paramtype: plusarg
+    description: Blocks per frame
+  stall_in:
+    datatype: int
+    default: 0
+    paramtype: plusarg
+    description: Percentage of clocks without a new pixel
+  stall_out:
+    datatype: int
+    default: 0
+    paramtype: plusarg
+    description: Percentage of clocks with a busy sink
+  seed:
+    datatype: int
+    default: 1
+    paramtype: plusarg
+    description: Seed of the stall patterns

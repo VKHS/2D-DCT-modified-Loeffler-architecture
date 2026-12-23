@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2-D DCT processor, live: modified Loeffler architecture with TSC unit</title>
+<meta name="description" content="Bit-accurate browser model of an FPGA 2-D DCT processor: load a photo, move the thresholds, look into every 8x8 block.">
+<meta property="og:title" content="2-D DCT processor, live">
+<meta property="og:description" content="The bit-accurate model of an FPGA 2-D DCT processor runs in your browser. Load a photo, move the thresholds, look into every block.">
+<meta property="og:image" content="https://raw.githubusercontent.com/VKHS/2D-DCT-modified-Loeffler-architecture/main/docs/social_preview.png">
+<style>
+:root {
+  --bg: #f6f7f9; --card: #ffffff; --ink: #17181a; --soft: #5e646c; --line: #dfe3e8; --blue: #257de0; --blue-ink: #1b64be;
+  --orange: #f47230; --orange-ink: #b8481a; --green: #00765c; --mark: #ffcf1a; --track: #d5dae1; --zero: #f0f1f3;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131518; --card: #1c1f24; --ink: #eceef1; --soft: #a2a9b3; --line: #31363e; --blue: #4b97ee; --blue-ink: #84b9f3;
+    --orange: #f58549; --orange-ink: #f8a97e; --green: #38c9a6; --track: #3b414b; --zero: #2a2e35;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--blue-ink); }
+header, main, footer { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+header { padding-top: 26px; display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: end; justify-content: space-between; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+header p { margin: 6px 0 0; color: var(--soft); max-width: 66ch; }
+nav { display: flex; gap: 8px; flex-wrap: wrap; }
+.button { font: inherit; font-size: 15px; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; padding: 7px 14px;
+  text-decoration: none; cursor: pointer; }
+.button:hover { border-color: var(--blue); }
+.button.main { background: var(--blue-ink); border-color: var(--blue-ink); color: #fff; }
+@media (prefers-color-scheme: dark) { .button.main { background: #1b64be; border-color: #1b64be; } }
+:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+.app { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 18px; margin-top: 20px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+h2 { font-size: 17px; margin: 0 0 10px; }
+fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
+legend { font-weight: 650; padding: 0; margin-bottom: 8px; }
+.samples { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.samples button { padding: 0; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; background: none; cursor: pointer; aspect-ratio: 1; }
+.samples button[aria-pressed="true"] { border-color: var(--blue); }
+.samples img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.open { display: block; text-align: center; margin-top: 8px; }
+.open input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.open:focus-within { outline: 3px solid var(--mark); outline-offset: 2px; }
+.slider { display: grid; grid-template-columns: 1fr auto; row-gap: 2px; margin-bottom: 10px; font-size: 15px; }
+.slider output { font-variant-numeric: tabular-nums; font-weight: 600; }
+.slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--blue); margin: 0; height: 22px; }
+.check { display: flex; gap: 8px; align-items: baseline; margin-bottom: 6px; font-size: 15px; }
+.check input { accent-color: var(--blue); width: 16px; height: 16px; flex: none; transform: translateY(2px); }
+.pictures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+figure { margin: 0; }
+figcaption { font-size: 14px; color: var(--soft); margin-top: 6px; min-height: 42px; }
+figure h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+canvas { display: block; width: 100%; height: auto; border-radius: 6px; background: var(--zero); }
+#decisions { cursor: crosshair; }
+.key { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin: 0 3px 0 8px; transform: translateY(1px); }
+.key:first-child { margin-left: 0; }
+.stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+main > .card { margin-top: 18px; }
+.stat { padding: 12px 14px; }
+.stat b { display: block; font-size: 25px; line-height: 1.2; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.stat span { color: var(--soft); font-size: 14px; }
+.inspector { display: grid; grid-template-columns: 224px minmax(0, 1fr) 272px; gap: 26px; align-items: start; }
+.grid8 { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); font-size: 10px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; border-radius: 6px; overflow: hidden; }
+.grid8 div { aspect-ratio: 1; display: grid; place-items: center; }
+.rows { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.rows th { font-weight: 500; color: var(--soft); text-align: right; padding: 2px 4px; white-space: nowrap; }
+.rows td { padding: 0; text-align: right; height: 25px; }
+.rows td.word { width: 9.4%; min-width: 34px; padding-right: 5px; }
+.rows td.verdict { text-align: left; padding-left: 12px; white-space: nowrap; }
+.rows tr.gone td.word { opacity: .35; }
+.verdict b { font-weight: 650; }
+.is-similar { color: var(--orange-ink); }
+.is-stored { color: var(--blue-ink); }
+.note { font-size: 14px; color: var(--soft); margin: 10px 0 0; }
+.scroll { overflow-x: auto; }
+footer { padding: 26px 20px 40px; color: var(--soft); font-size: 14.5px; }
+body.drop::after { content: "Drop the photo"; position: fixed; inset: 16px; border: 3px dashed var(--blue); border-radius: 16px; display: grid; place-items: center;
+  font-size: 26px; background: color-mix(in srgb, var(--bg) 82%, transparent); }
+@media (max-width: 1040px) {
+  .app { grid-template-columns: 1fr; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 24px; }
+  .stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .inspector { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inspector > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 620px) {
+  .pictures { grid-template-columns: 1fr; }
+  h1 { font-size: 23px; }
+  .inspector { grid-template-columns: minmax(0, 1fr); }
+  .inspector > :nth-child(2) { grid-row: auto; }
+  .grid8 { max-width: 300px; font-size: 11px; }
+  .wide { display: none; }
+  .rows { font-size: 10.5px; }
+  .rows td.word { min-width: 27px; padding-right: 3px; }
+  .rows td.verdict { padding-left: 7px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>2-D DCT processor, live</h1>
+    <p>The bit-accurate model of an FPGA processor runs in this page. Load a photo, move the thresholds and click a block to see what the hardware does with it.</p>
+  </div>
+  <nav>
+    <a class="button main" href="https://github.com/VKHS/2D-DCT-modified-Loeffler-architecture">Verilog, HLS and models on GitHub</a>
+    <a class="button" href="https://doi.org/10.1109/IranianCEE.2019.8786608">Paper</a>
+  </nav>
+</header>
+
+<main>
+  <div class="app">
+    <section class="card controls" aria-label="Settings">
+      <fieldset>
+        <legend>Photo</legend>
+        <div class="samples" id="samples"></div>
+        <label class="button open"><input type="file" id="file" accept="image/*">Open a photo</label>
+        <p class="note">Your photo stays in the browser.</p>
+      </fieldset>
+      <fieldset>
+        <legend>TSC unit</legend>
+        <label class="check"><input type="checkbox" id="enable" checked><span>Do not store similar rows</span></label>
+        <label class="check"><input type="checkbox" id="skip" checked><span>Skip rows 4 to 7 when rows 1 to 3 are similar</span></label>
+        <label class="slider" style="margin-top:12px">Start threshold<output id="t0-out"></output><input type="range" id="t0" min="0" max="15" step="1"></label>
+        <label class="slider">Step per stored row<output id="step-out"></output><input type="range" id="step" min="0" max="15" step="1"></label>
+        <label class="slider">Largest threshold<output id="tmax-out"></output><input type="range" id="tmax" min="0" max="15" step="1"></label>
+        <button class="button" id="reset" type="button">Settings of the paper</button>
+      </fieldset>
+      <fieldset>
+        <legend>JPEG quantisation</legend>
+        <label class="slider">Quality<output id="quality-out"></output><input type="range" id="quality" min="5" max="95" step="5" value="75"></label>
+      </fieldset>
+    </section>
+
+    <section>
+      <div class="pictures">
+        <figure class="card">
+          <h2>Decisions of the hardware</h2>
+          <canvas id="decisions" tabindex="0" aria-label="Photo with the decision for every block. Click a block, or use the arrow keys."></canvas>
+          <figcaption><span class="key" style="background:var(--blue)"></span>similar rows, darker = more <span class="key" style="background:var(--orange)"></span>rows 4 to 7 skipped</figcaption>
+        </figure>
+        <figure class="card">
+          <h2><span id="result-title">After JPEG</span><label class="check" style="margin:0;font-weight:400"><input type="checkbox" id="difference"><span>Show the change by the TSC unit</span></label></h2>
+          <canvas id="result"></canvas>
+          <figcaption id="result-caption"></figcaption>
+        </figure>
+      </div>
+      <div class="stats">
+        <div class="card stat"><b id="s-similar"></b><span>of the rows are similar</span></div>
+        <div class="card stat"><b id="s-skipped"></b><span>of the blocks are shortened</span></div>
+        <div class="card stat"><b id="s-writes"></b><span>fewer writes to the register bank</span></div>
+        <div class="card stat"><b id="s-loss"></b><span>change of the PSNR by the TSC unit</span></div>
+        <div class="card stat"><b id="s-fps"></b><span id="s-clocks"></span></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" aria-live="polite">
+    <h2 id="block-title"></h2>
+    <div class="inspector">
+      <div><div class="grid8" id="b-pixels"></div><p class="note">Pixels</p></div>
+      <div class="scroll"><table class="rows" id="b-rows"></table><p class="note">DCT of every row as 12-bit words. A row is similar when no word differs by the limit or more from the row stored last.</p></div>
+      <div><div class="grid8" id="b-words"></div><p class="note">Output words, 2 × the 2-D DCT. Horizontal frequency to the right, vertical frequency down.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Model of the processor in A. K. Sadaghiani and M. Ghanbari, <em>An Optimized Hardware Design for high speed 2D-DCT processor based on modified Loeffler
+  architecture</em>, ICEE 2019. One modified Loeffler engine, 11 multiplications and 29 additions, 12-bit words, 128 clocks per block. The code of this page gives the same
+  words as the Verilog for all golden vectors of the processor.
+</footer>
+
+<script src="demo/dct2d_core.js"></script>
+<script src="demo/samples.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const F_CLK = 207e6, MAX_SIDE = 800;
+let photo = null, result = null, reference = null, selected = 0;
+
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const config = () => ({ enable: $("enable").checked, skip: $("skip").checked, t0: +$("t0").value, step: +$("step").value, tmax: +$("tmax").value });
+
+// ------------------------------------------------------------------ photo
+function load(src, sample) {
+  const img = new Image();
+  img.onload = () => {
+    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.floor((img.naturalWidth * scale) / 8) * 8, h = Math.floor((img.naturalHeight * scale) / 8) * 8;
+    if (w < 8 || h < 8) return;
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(img, 0, 0, img.naturalWidth * scale, img.naturalHeight * scale);
+    const d = g.getImageData(0, 0, w, h).data, grey = new Uint8Array(w * h);
+    for (let i = 0; i < grey.length; i++) grey[i] = Math.floor(0.299 * d[4 * i] + 0.587 * d[4 * i + 1] + 0.114 * d[4 * i + 2] + 0.5);
+    photo = { grey, w, h };
+    selected = -1;
+    run();
+  };
+  img.src = src;
+  document.querySelectorAll("#samples button").forEach((b, i) => b.setAttribute("aria-pressed", i === sample));
+}
+SAMPLES.forEach((s, i) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.title = s.title;
+  b.innerHTML = `<img alt="${s.title}" src="${s.src}">`;
+  b.onclick = () => load(s.src, i);
+  $("samples").append(b);
+});
+function open(file) {
+  if (!file || !file.type.startsWith("image/")) return;
+  const r = new FileReader();
+  r.onload = () => load(r.result, -1);
+  r.readAsDataURL(file);
+}
+$("file").onchange = (e) => { open(e.target.files[0]); e.target.value = ""; };
+let dragging = 0;
+addEventListener("dragenter", (e) => { e.preventDefault(); dragging++; document.body.classList.add("drop"); });
+addEventListener("dragleave", () => { if (--dragging <= 0) document.body.classList.remove("drop"); });
+addEventListener("dragover", (e) => e.preventDefault());
+addEventListener("drop", (e) => { e.preventDefault(); dragging = 0; document.body.classList.remove("drop"); open(e.dataTransfer.files[0]); });
+
+// -------------------------------------------------------------- processor
+function pixels(k) {
+  const { grey, w } = photo, bw = w / 8, x = 8 * (k % bw), y = 8 * Math.floor(k / bw);
+  return Uint8Array.from({ length: 64 }, (_, i) => grey[(y + (i >> 3)) * w + x + (i & 7)]);
+}
+function run() {
+  if (!photo) return;
+  const q = +$("quality").value;
+  result = DCT.image(photo.grey, photo.w, photo.h, config(), q);
+  if (!reference || reference.photo !== photo || reference.q !== q) reference = { photo, q, ...DCT.image(photo.grey, photo.w, photo.h, DCT.OFF, q) };
+  if (selected < 0) {                              // start with a block that shows something
+    const some = [...result.similar.keys()].filter((k) => result.similar[k] >= 2 && !result.skipped[k]);
+    const contrast = (k) => { const p = pixels(k); return Math.max(...p) - Math.min(...p); };
+    selected = some.length ? some.reduce((a, k) => (contrast(k) > contrast(a) ? k : a)) : Math.floor(result.blocks / 2);
+  }
+  labels(); draw(); stats(); inspect();
+}
+function labels() {
+  for (const id of ["t0", "step", "tmax"]) $(id + "-out").textContent = (+$(id).value / 1000).toFixed(3);
+  $("quality-out").textContent = $("quality").value;
+}
+function draw() {
+  const { grey, w, h } = photo, bw = w / 8;
+  const a = $("decisions"), g = a.getContext("2d");
+  a.width = w; a.height = h;
+  const pic = g.createImageData(w, h), mix = (c, t, v) => c * t + v * (1 - t);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, k = (y >> 3) * bw + (x >> 3), v = grey[i], n = result.similar[k];
+    const t = result.skipped[k] ? 0.8 : n ? 0.2 + 0.5 * n / 7 : 0, c = result.skipped[k] ? [244, 114, 48] : [37, 125, 224];
+    pic.data.set([mix(c[0], t, v), mix(c[1], t, v), mix(c[2], t, v), 255], 4 * i);
+  }
+  g.putImageData(pic, 0, 0);
+  const bx = (selected % bw) * 8, by = Math.floor(selected / bw) * 8, u = Math.max(1, w / 420);
+  g.lineWidth = 3 * u; g.strokeStyle = "#17181a"; g.strokeRect(bx - 2.5 * u, by - 2.5 * u, 8 + 5 * u, 8 + 5 * u);
+  g.lineWidth = 1.6 * u; g.strokeStyle = "#ffcf1a"; g.strokeRect(bx - 2.5 * u, by - 2.5 * u, 8 + 5 * u, 8 + 5 * u);
+
+  const r = $("result"), f = r.getContext("2d"), diff = $("difference").checked;
+  r.width = w; r.height = h;
+  const out = f.createImageData(w, h);
+  let largest = 0;
+  for (let i = 0; i < w * h; i++) {
+    let v = result.out[i];
+    if (diff) { const e = v - reference.out[i]; largest = Math.max(largest, Math.abs(e)); v = 128 + 8 * e; }
+    out.data.set([v, v, v, 255], 4 * i);
+  }
+  f.putImageData(out, 0, 0);
+  $("result-title").textContent = diff ? "Change by the TSC unit" : "After JPEG";
+  $("result-caption").textContent = diff ? `Eight times enlarged difference; largest change of a pixel: ${largest}`
+    : `Quality ${$("quality").value}: ${result.psnr.toFixed(2)} dB with, ${reference.psnr.toFixed(2)} dB without the TSC unit`;
+}
+function stats() {
+  const n = result.blocks, sum = (a) => a.reduce((x, y) => x + y, 0), sim = sum(result.similar), pct = (v) => `${v.toFixed(v < 10 ? 1 : 0)} %`;
+  $("s-similar").textContent = pct((100 * sim) / (7 * n));
+  $("s-skipped").textContent = pct((100 * sum(result.skipped)) / n);
+  $("s-writes").textContent = pct((100 * sim) / (8 * n));
+  const d = result.psnr - reference.psnr;
+  $("s-loss").textContent = `${d < -0.005 ? "−" : ""}${Math.abs(d).toFixed(2)} dB`;
+  $("s-fps").textContent = `${Math.round(F_CLK / result.clocks).toLocaleString("en")} fps`;
+  $("s-clocks").textContent = `${result.clocks.toLocaleString("en")} clocks at 207 MHz`;
+}
+
+// ------------------------------------------------------------- one block
+function tint(word, dark) {
+  const t = Math.min(1, Math.log1p(Math.abs(word) / 6) / Math.log1p(2048 / 6));
+  const c = word > 0 ? [37, 125, 224] : [244, 114, 48], z = dark ? [42, 46, 53] : [240, 241, 243];
+  const rgb = c.map((v, i) => Math.round(z[i] + (v - z[i]) * t * 0.92));
+  const lum = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  return `background:rgb(${rgb});color:${lum > 118 ? "#17181a" : "#fff"}`;
+}
+const signed = (v) => String(v).replace("-", "−");
+function inspect() {
+  const bw = photo.w / 8, bx = selected % bw, by = Math.floor(selected / bw), px = pixels(selected);
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  const b = DCT.block(px, config());
+  $("block-title").textContent = `Block ${bx}, ${by}: ` + (b.skipped ? "rows 4 to 7 are not computed, 104 clocks" :
+    `${b.similar.filter(Boolean).length || "no"} similar ${b.similar.filter(Boolean).length === 1 ? "row" : "rows"}, 128 clocks`);
+  $("b-pixels").innerHTML = [...px].map((v) => `<div style="background:rgb(${v},${v},${v});color:${v > 120 ? "#17181a" : "#fff"}">${v}</div>`).join("");
+  $("b-words").innerHTML = [...b.words].map((v) => `<div style="${tint(v, dark)}">${signed(v)}</div>`).join("");
+  let html = `<tr><th>row</th>${[0, 1, 2, 3, 4, 5, 6, 7].map((k) => `<th>${k}</th>`).join("")}<th style="text-align:left;padding-left:12px"><span class="wide">largest difference and </span>decision</th></tr>`;
+  for (let r = 0; r < 8; r++) {
+    const gone = b.skipped && r > 3;
+    const more = (t) => `<span class="wide">${t}</span>`, stored = `<b class="is-stored">stored</b>`;
+    const verdict = r === 0 ? stored + more(" in line 0") : gone ? "skipped" + more(`, uses line ${b.line[r]}`) :
+      b.similar[r] ? more(`${b.distance[r]} &lt; ${b.limit[r]} &nbsp;`) + `<b class="is-similar">similar</b>` + more(`, uses line ${b.line[r]}`) :
+        (config().enable ? more(`${b.distance[r]} ≥ ${b.limit[r]} &nbsp;`) : "") + stored + more(` in line ${b.line[r]}`);
+    html += `<tr class="${gone ? "gone" : ""}"><th>${r}</th>` + [...b.rows.slice(8 * r, 8 * r + 8)].map((v) => `<td class="word" style="${tint(v, dark)}">${signed(v)}</td>`).join("") +
+      `<td class="verdict">${verdict}</td></tr>`;
+  }
+  $("b-rows").innerHTML = html;
+}
+function choose(k) {
+  selected = k;
+  draw(); inspect();
+}
+$("decisions").onclick = (e) => {
+  const r = e.target.getBoundingClientRect(), x = Math.floor(((e.clientX - r.left) / r.width) * photo.w / 8), y = Math.floor(((e.clientY - r.top) / r.height) * photo.h / 8);
+  choose(Math.min(y, photo.h / 8 - 1) * (photo.w / 8) + Math.min(x, photo.w / 8 - 1));
+};
+$("decisions").onkeydown = (e) => {
+  const bw = photo.w / 8, bh = photo.h / 8, x = selected % bw, y = Math.floor(selected / bw);
+  const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!m) return;
+  e.preventDefault();
+  choose(Math.min(bh - 1, Math.max(0, y + m[1])) * bw + Math.min(bw - 1, Math.max(0, x + m[0])));
+};
+
+// --------------------------------------------------------------- settings
+function paper() {
+  $("enable").checked = DCT.PAPER.enable; $("skip").checked = DCT.PAPER.skip;
+  $("t0").value = DCT.PAPER.t0; $("step").value = DCT.PAPER.step; $("tmax").value = DCT.PAPER.tmax;
+}
+let pending = 0;
+const later = () => { labels(); cancelAnimationFrame(pending); pending = requestAnimationFrame(run); };
+for (const id of ["enable", "skip", "t0", "step", "tmax", "quality"]) $(id).oninput = later;
+$("difference").onchange = draw;
+$("reset").onclick = () => { paper(); later(); };
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => photo && inspect());
+paper();
+load(SAMPLES[0].src, 0);
+</script>
+</body>
+</html>

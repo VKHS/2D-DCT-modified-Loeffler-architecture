@@ -1,0 +1,11 @@
+architecture = row_parallel
+n_blocks = 14
+coef_frac = 13
+row_frac = 2
+output_lsb = 1.0
+tsc_enable = 1
+tsc_skip = 1
+t0 = 0
+step = 3
+tmax = 15
+threshold_table = 0 3 6 9 12 15 18 21 24 26 29 32 35 38 41 44

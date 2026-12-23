@@ -4,9 +4,9 @@
 #
 #      bash scripts/smoke_test.sh
 #
-#  1  Python model           pytest (float/fixed engines, TSC, widths, vectors)
-#  2  HLS C simulation       g++ build of hls/ + test bench on vectors/
-#  3  Verilog RTL            Icarus Verilog: engine + 2-D processor, 2 modes x 2 input patterns
+#  1  Python models          pytest
+#  2  HLS C simulation       g++ build of hls/, plain and with width checks
+#  3  Verilog RTL            Icarus Verilog, scripts/run_rtl_sim.sh
 #  4  MATLAB / Octave model  matlab/smoke_test_matlab.m
 #
 #  A stage whose tool is not installed is reported as SKIPPED.
@@ -29,16 +29,21 @@ stage() {
 skip() {
     printf '\n=== %s\n--- %s: SKIPPED (%s not installed)\n' "$1" "$1" "$2"; skipped=$((skipped + 1))
 }
+hls_csim() {
+    local src="hls/dct2d_core.cpp hls/dct2d_row_parallel.cpp hls/tb_dct2d.cpp"
+    local flags="-std=c++17 -O2 -Wall -Wextra -Wno-unknown-pragmas -Wno-unused-label -Ihls"
+    g++ $flags $src -o build/hls_csim && ./build/hls_csim &&
+        g++ $flags -DDCT_CHECK_WIDTHS $src -o build/hls_csim_widths && ./build/hls_csim_widths
+}
 
-if command -v python3 >/dev/null 2>&1 && python3 -c "import numpy, pytest" 2>/dev/null; then
-    stage "Python model" python3 -m pytest -q python/tests
+if command -v python3 >/dev/null 2>&1 && python3 -c "import numpy, scipy, pytest" 2>/dev/null; then
+    stage "Python models" python3 -m pytest -q python/tests
 else
-    skip "Python model" "python3 with numpy and pytest"
+    skip "Python models" "python3 with numpy, scipy and pytest"
 fi
 
 if command -v g++ >/dev/null 2>&1; then
-    stage "HLS C-simulation" bash -c 'g++ -std=c++17 -O2 -Wall -Wno-unknown-pragmas -Wno-unused-label -Ihls \
-        hls/dct2d_loeffler.cpp hls/tb_dct2d_loeffler.cpp -o build/hls_csim && ./build/hls_csim vectors'
+    stage "HLS C-simulation" hls_csim
 else
     skip "HLS C-simulation" "g++"
 fi

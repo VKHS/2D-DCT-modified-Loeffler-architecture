@@ -1,0 +1,75 @@
+[*] GTKWave save file: row-parallel variant with the vectors vectors/row_parallel/tsc
+[*]   gtkwave artifacts/waveforms/tb_row_parallel.fst artifacts/waveforms/row_parallel.gtkw
+[dumpfile] "tb_row_parallel.fst"
+[timestart] 0
+[size] 1700 980
+[pos] -1 -1
+*-16.500000 0 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[treeopen] tb_row_parallel.
+[treeopen] tb_row_parallel.dut.
+[sst_width] 260
+[signals_width] 300
+[sst_expanded] 1
+[sst_vpaned_height] 280
+@28
+tb_row_parallel.clk
+tb_row_parallel.rst
+@200
+-rows in
+@28
+tb_row_parallel.dut.in_valid
+@22
+tb_row_parallel.dut.in_row[63:0]
+@24
+tb_row_parallel.dut.ctl_in_row[2:0]
+@200
+-row engine
+@28
+tb_row_parallel.dut.row_v
+@24
+tb_row_parallel.dut.row_tag[2:0]
+@22
+tb_row_parallel.dut.row_y[103:0]
+@200
+-TSC unit
+@28
+tb_row_parallel.dut.tsc_v
+@24
+tb_row_parallel.dut.tsc_row[2:0]
+@28
+tb_row_parallel.dut.tsc_similar
+tb_row_parallel.dut.tsc_skipped
+@24
+tb_row_parallel.dut.u_tsc.thr[3:0]
+tb_row_parallel.dut.u_tsc.limit[5:0]
+@200
+-transpose buffer and controller
+@28
+tb_row_parallel.dut.u_transpose.wr_orient
+tb_row_parallel.dut.u_transpose.rd_orient
+tb_row_parallel.dut.ctl_rd_valid
+@24
+tb_row_parallel.dut.ctl_rd_col[2:0]
+@28
+tb_row_parallel.dut.ctl_rd_similar[7:0]
+tb_row_parallel.dut.ctl_rd_skipped
+@200
+-column engine
+@28
+tb_row_parallel.dut.col_v
+@22
+tb_row_parallel.dut.col_z[127:0]
+@200
+-coefficients
+@28
+tb_row_parallel.dut.out_valid
+@24
+tb_row_parallel.dut.out_col[2:0]
+@22
+tb_row_parallel.dut.out_coef[95:0]
+@28
+tb_row_parallel.dut.out_last
+tb_row_parallel.dut.out_similar[7:0]
+tb_row_parallel.dut.out_skipped
+[pattern_trace] 1
+[pattern_trace] 0

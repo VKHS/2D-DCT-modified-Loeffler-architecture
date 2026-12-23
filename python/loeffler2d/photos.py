@@ -59,9 +59,6 @@ PHOTOS = (
 
 PHOTO_NAMES = tuple(p.name for p in PHOTOS)
 
-#: eight photos drawn in the size-study figures (one validated palette slot each)
-FIGURE_PHOTOS = ("retina", "hubble_deep_field", "cell", "china", "flower", "coffee", "camera", "gravel")
-
 
 def to_luma(im: np.ndarray) -> np.ndarray:
     """8-bit luma: BT.601 weights for colour, round half up, no cropping."""

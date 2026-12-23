@@ -1,221 +1,245 @@
 # Implementation details
 
-This document complements [architecture.md](architecture.md) (what each block computes)
-with how the blocks are built: number formats, registers and operators, synthesis results,
-interface timing, the HLS structure, the software models and the experiment pipeline.
-Every number below comes from a file in the repository; the source is named with it.
+[architecture.md](architecture.md) says what every block does. This page says how the blocks are built: number
+formats, operators and registers, synthesis results, timing, switching activity, the HLS code, the software models
+and the experiments. Every number comes from a file in the repository, named next to it.
 
-1. [Number formats along the datapath](#1-number-formats-along-the-datapath)
-2. [Registers and operators per module](#2-registers-and-operators-per-module)
-3. [Synthesis for Xilinx 7-series (Yosys)](#3-synthesis-for-xilinx-7-series-yosys)
-4. [Interface protocol and measured timing](#4-interface-protocol-and-measured-timing)
-5. [HLS implementation](#5-hls-implementation)
-6. [Software models](#6-software-models)
-7. [Experiment pipeline for the photo study](#7-experiment-pipeline-for-the-photo-study)
-8. [Design artifacts](#8-design-artifacts)
+1. [Number formats](#1-number-formats)
+2. [Operators and registers](#2-operators-and-registers)
+3. [Synthesis](#3-synthesis)
+4. [Timing](#4-timing)
+5. [Switching activity](#5-switching-activity)
+6. [HLS code](#6-hls-code)
+7. [Software models](#7-software-models)
+8. [Experiments with photos](#8-experiments-with-photos)
+9. [Design artifacts](#9-design-artifacts)
 
 ---
 
-## 1. Number formats along the datapath
+## 1 Number formats
 
-The processor is integer-only. With RF = 2 guard bits and CF = 13 constant fraction bits
-(`dct2d_top.v` parameters), every word carries a known scale relative to the orthonormal
-DCT of the level-shifted pixels:
+### Processor of the paper
 
-| signal | RTL name | width | value |
+| signal | RTL name | bits | value |
 |---|---|---|---|
-| pixel | `in_row[8k +: 8]` | 8, unsigned | p, 0 … 255 |
-| row-engine input | `row_x` | 10, two's complement | 4 (p − 128): MSB inverted, two zero LSBs, no adder |
-| row-engine nodes | `a*`, `b*`, `s*`, `d*` | 13 | Loeffler intermediate values × 4 |
-| row-engine products | `p_o3k` … `p_r5` | 28 (WD + WC) | node × 15-bit constant (CF = 13) |
-| rounded rotation outputs | `b4` … `b7`, `y2`, `y6`, `o3`, `o5` | 13 | `(Σ products + 2^12) >>> 13`, one rounding per output |
-| row spectrum | `row_y`, `tsc_y` | 13 | 4 √8 · X<sub>r</sub>, −4096 … 4064 (X<sub>r</sub>: orthonormal row DCT) |
-| SAD | `sad_a`, `sad_b` | 17, unsigned | Σ<sub>k</sub> \|ΔY<sub>k</sub>\| |
-| threshold | `TINT[m]` | 10, unsigned | 0, 23, 46, …, 346 for m = 0 … 15 |
-| transpose words | `mem[0:63]` | 13 | row spectra after replacement |
-| column-engine nodes | — | 16 | 4 · 8 · F at the output, −32768 … 32640 |
-| column-engine products | — | 31 | node × constant |
-| coefficient | `out_coef[12v +: 12]` | 12, two's complement | F = (Z + 16) >>> 5, −1024 … 1020 |
+| pixel | `px_data` | 8, unsigned | p, 0 … 255 |
+| engine input, row pass | `x`, `px_word` | 12 | (p − 128) · 16: inverted MSB and four zero bits, no adder |
+| scaled words | `s1_*` … `s4_*` | 12, 11 significant | half of the word in front of the SSU |
+| nodes of the flow graph | `a*`, `b*`, `d*`, `s47`, `s56`, `s23` | 12 | sum or difference of two scaled words |
+| constants | `E_*`, `O3_*`, `O1_*`, `R2` | 12 | c · 2¹⁰, largest 1892 |
+| products and rotation sums | `p3*`, `p1*`, `pe*`, `pr*` | 22 | constant × 12-bit word |
+| rotation outputs | `b4 … b7`, `y2`, `y6`, `y3`, `y5` | 12 | (sum + 2⁹) >>> 10, rounded once |
+| row spectrum, register bank | `y`, `kept`, `bank` | 12 | 16/√8 · X(k) |
+| difference for the TSC unit | `low_q`, `big_q` | 5 + 1 per coefficient | magnitude below 32, or a flag |
+| threshold index, limit | `thr`, `limit` | 4, 5 | m, TI[m] = 0, 2, 3, 5, 6, 8, 9, 11, 12, 13, 15, 16, 18, 19, 21, 22 |
+| coefficient | `coef_data` | 12 | 2 · F[v][u] |
 
-The widths are the worst-case ranges of every node for 8-bit pixels
-(`python/loeffler2d/fixed_point.py::engine_ranges`), so no node can overflow for any input.
+Every node fits its word for every input. The butterflies are proven with a SAT solver
+([`formal/ssu_props.vh`](../formal/ssu_props.vh)); the rotations are checked for both operands over their whole range
+in [`test_core_model.py`](../python/tests/test_core_model.py).
 
-## 2. Registers and operators per module
+### Row-parallel variant
 
-Word-level statistics before technology mapping
-([`artifacts/synthesis/inventory.txt`](../artifacts/synthesis/inventory.txt), Yosys
-`proc; opt; wreduce; memory -nomap; stat -width`):
+| signal | RTL name | bits | value |
+|---|---|---|---|
+| row-engine input | `row_x` | 10 | (p − 128) · 4 |
+| row-engine data, row spectrum | `row_y`, `tsc_y`, `mem` | 13 | 4 · √8 · X(k) |
+| column-engine data | `col_z` | 16 | 32 · F at the output |
+| constants, products | | 15; 28 and 31 | c · 2¹³ |
+| limit | `limit` | 6 | TI[m] = 0, 3, 6, 9, 12, 15, 18, 21, 24, 26, 29, 32, 35, 38, 41, 44 |
+| coefficient | `out_coef` | 12 | F = (Z + 16) >>> 5 |
 
-| module | multipliers | adders / subtractors | other operators | register bits |
+## 2 Operators and registers
+
+Before technology mapping ([`artifacts/synthesis/core_inventory.txt`](../artifacts/synthesis/core_inventory.txt)):
+
+| processor of the paper | multipliers | adders, subtractors | comparators | register bits |
 |---|---|---|---|---|
-| row engine (`loeffler_dct8`, WI 10, WD 13) | 11 (22–26 bit) | 29 of the flow graph + 8 rounding adds | — | 945 |
-| column engine (`loeffler_dct8`, WI 13, WD 16) | 11 (25–29 bit) | 29 + 8 rounding adds | — | 1 201 |
-| TSC unit | 1 (7-bit table index) | 16 subtractors, 14 adders (two 7-adder trees), 2 small adders (threshold step, pair count) | 16 negations + 16 muxes (absolute values), one 17-bit comparator, threshold table | 263 |
-| transpose buffer | — | — | 64 × 13-bit memory, 8 × 13-bit orientation muxes | 834 |
-| controller | — | 2 counters | mask and FSM logic | 26 |
-| top level | — | 8 rounding adds (normalisation) | 8 zone comparators | 110 (output registers) |
+| DCT engine | 11 | 29 of the flow graph, 8 for rounding | | 661 |
+| TSC unit | | 8 subtractors, 8 negations | 8 of 5 bits, 1 of the threshold set | 59 |
+| register bank | | line + 1 | | 30, and 64 × 12 bit distributed RAM |
+| controller | | 2 counters of 3 bits | | 20 |
+| top level | | pixel counter | | 206 |
 
-* **Engines.** The eight extra adders are the `+2^12` rounding constants of the six
-  rotation outputs and the two √2 outputs; Yosys keeps them as separate adders. Of the
-  register bits, 7 are the `valid` pipe and 7 × TAGW the side band (21 bits in the row
-  engine, 91 in the column engine); the data registers have no enable or reset, so the
-  pipeline runs every clock and `valid` marks the meaningful words. Technology mapping
-  turns these bits into flip-flops, SRL16E shift registers for the multi-cycle delays and
-  DSP48E1 slices (section 3).
-* **TSC unit.** The RTL holds four 104-bit words (`prev_raw`, `y_a`, `ref_y`, `out_y`).
-  Synthesis merges `prev_raw` with `y_a` (both load the incoming spectrum) and `out_y`
-  with `ref_y` (both load "kept or incoming spectrum" under the same decision), leaving
-  two 104-bit registers. The two SAD paths are the 16 subtractors, the 16 absolute values
-  and the 14 adders.
-* **Transpose buffer.** One 64 × 13-bit memory written eight words at a time (a row) and
-  read eight words at a time (a column), in one of two orientations.
+Where the register bits are:
 
-## 3. Synthesis for Xilinx 7-series (Yosys)
+| bits | registers |
+|---|---|
+| 96 | `x`: input register of slot A |
+| 661 | engine: words between the stages 434, products 220, valid bits 7 |
+| 96 | `kept`: last stored row, output register of the column pass |
+| 59 | TSC unit: differences 48, limit 5, threshold index 4, result of the first six comparisons 1, flag of the second stage 1 |
+| 30 | address generator: line of every row 24, current line 3, line of the next read 3 |
+| 20 | controller: state code 5, kind and index of the vectors in the slots 15 |
+| 14 | pixel counter for skipped rows 5, block status 9 |
 
-`scripts/make_artifacts.sh` runs Yosys 0.52 `synth_xilinx -family xc7 -top dct2d_top`
-with the hierarchy kept ([`artifacts/synthesis/stat_xc7.txt`](../artifacts/synthesis/stat_xc7.txt);
-table by `python3 python/scripts/synth_report.py`):
+The register bank itself takes four RAM64M cells. A similar row writes nothing into it.
 
-| module | LUT | FF | SRL | CARRY4 | DSP48E1 | MUXF7/8 | INV |
-|---|---|---|---|---|---|---|---|
-| row engine | 556 | 299 | 55 | 120 | 11 | 0 | 0 |
-| column engine | 646 | 341 | 77 | 136 | 11 | 0 | 0 |
-| TSC unit | 819 | 263 | 0 | 142 | 0 | 98 | 224 |
-| transpose buffer | 2193 | 834 | 0 | 0 | 0 | 470 | 7 |
-| controller | 15 | 24 | 0 | 3 | 0 | 3 | 5 |
-| top level | 19 | 110 | 0 | 38 | 0 | 3 | 19 |
-| **total** | **4248** | **1871** | **132** | **439** | **22** | **574** | **255** |
+## 3 Synthesis
 
-Plus 88 IBUF, 110 OBUF and 1 BUFG for an unconstrained top level.
+`bash scripts/make_artifacts.sh` runs Yosys for the Xilinx 7 series. The full tables per module are in
+[results/synthesis.md](../results/synthesis.md).
 
-![Resources per module](figures/resources_xc7.png)
+| design | LUT cells | estimated logic cells | FF | DSP48E1 |
+|---|---|---|---|---|
+| processor of the paper, multipliers in LUTs | 1804 | 1368 | 964 | 0 |
+| the same with AXI4-Stream ports | 1851 | 1390 | 1040 | 0 |
+| processor of the paper, multipliers in DSP slices | 825 | 505 | 654 | 11 |
+| row-parallel variant, multipliers in DSP slices | 3845 | 2583 | 1943 | 22 |
+| *paper, Vivado 2018.2 on Artix-7* | *1190* | | *1304* | |
 
-* **Every multiplier maps to a DSP48E1**: 11 per engine, 22 in total. The side band and
-  the delayed odd inputs become SRL16E shift registers.
-* **The transpose buffer takes 52 % of the LUTs and 45 % of the flip-flops.** A row write
-  touches eight words and a column read eight words in the same clock, in either
-  orientation, so the 64 words cannot sit in LUT RAM: they are 832 flip-flops with a 16:1
-  read multiplexer per output bit (eight columns × two orientations) and an
-  orientation-dependent write path into every cell. These multiplexers are its 2 193 LUTs
-  and 470 MUXF7/F8 cells. The in-place scheme needs half the storage of a ping-pong pair
-  and lets the read FSM run independently of the input. A shift-register transpose, which
-  moves the block one column per clock instead of addressing it, needs only a 2:1
-  multiplexer per cell; it reads a column only when a row is written, so idle input
-  cycles would also pause the output and the last block has to be flushed.
-* **The TSC unit takes 19 % of the LUTs**, mostly the two SAD datapaths that let it decide
-  one row per clock.
-* **Comparison with the paper.** The paper reports 1 190 LUTs and 1 304 flip-flops for its
-  VHDL design with Vivado 2018.2. The counts above are for this Verilog with Yosys, whose
-  packing and DSP absorption differ from Vivado's; `vivado -mode batch -source
-  rtl/synth/synth_artix7.tcl` gives the Vivado figures of this RTL (utilisation, timing at
-  207 MHz, power) in `build/vivado/`.
+![Cells per module](figures/resources.png)
 
-Yosys schematics of every module (word level, before mapping) are in
-[`artifacts/schematics/`](../artifacts/schematics/): [`dct2d_top.svg`](../artifacts/schematics/dct2d_top.svg)
-shows the five submodule instances and the glue logic (level shift, normalisation, zone
-masks, output registers), [`dct2d_controller.svg`](../artifacts/schematics/dct2d_controller.svg)
-the row counter, mask accumulator and read FSM.
+* The engine holds 78 % of the LUT cells of the paper's processor; 988 of them are the eleven constant multipliers,
+  as the version with DSP slices shows. The TSC unit adds 12 %.
+* The control is small: 19 LUTs and 20 flip-flops for the 24-state controller, 34 LUTs for the address generator.
+* In the row-parallel variant the transpose buffer dominates. It writes a row and reads a column of eight words in
+  every clock, in either orientation, so its 832 bits are flip-flops behind 16:1 multiplexers.
 
-## 4. Interface protocol and measured timing
-
-* **Input.** `in_valid` qualifies `in_row`; the rows of a block arrive in order 0 … 7, and
-  any number of idle cycles may separate two rows (checked by the `GAPS=1` runs).
-* **Output.** A completed block leaves as eight consecutive columns: `out_valid` stays high
-  for 8 clocks per block, `out_col` counts 0 … 7, `out_last` marks column 7 and carries the
-  block's `out_replaced` and `out_approx`. There is no back-pressure: the consumer takes
-  one column per clock while `out_valid` is high.
-* **Latency.** 7 clocks per engine, 2 in the TSC unit, 1 in the buffer write and 1 output
-  register: column 0 of a block leaves 18 clocks after its row 7 is sampled and 25 clocks
-  after its row 0.
-* **Frame time.** A frame of N blocks fed without gaps takes **8 N + 25 clocks** from the
-  first row in to the last column out. The full-photo regression measured this in all 128
-  RTL runs (64 photos and sizes × 2 modes, 30 976 blocks in the largest run;
-  [`results/image_regression.md`](../results/image_regression.md)). At the 207 MHz of the
-  paper this is 1.656 Gpixel/s in steady state, e.g. 799 frames/s for 1920 × 1080 and
-  200 frames/s for 3840 × 2160 ([`figures/throughput.png`](figures/throughput.png)).
-* **Reset.** `rst` is synchronous and active high. It clears the `valid` pipes, the TSC
-  state, the controller and the buffer orientation; data registers are not reset.
-* **Configuration.** The `cfg_*` inputs are read every row (threshold, trigger) and every
-  output column (`cfg_zone`); hold them constant within a frame.
-
-The VCD of the `tsc` test-bench run is in
-[`artifacts/waveforms/`](../artifacts/waveforms/) with a GTKWave save file that groups the
-signals by block:
+Yosys and Vivado count differently, so the rows of the table are for comparing the designs with each other. The flow
+of the paper for this RTL:
 
 ```bash
-gtkwave artifacts/waveforms/tb_dct2d_top_tsc.vcd.gz artifacts/waveforms/dct2d_top.gtkw
+vivado -mode batch -source rtl/synth/synth_artix7.tcl            # processor of the paper, logic only
+DCT_IO=1 vivado -mode batch -source rtl/synth/synth_artix7.tcl   # with I/O buffers, as in the power figures of the paper
+DCT_TOP=dct2d_top DCT_DSP=1 vivado -mode batch -source rtl/synth/synth_artix7.tcl
 ```
 
-## 5. HLS implementation
+The constraint is 5 ns as in the paper. Reports for utilisation, timing and power go to `build/vivado/`.
 
-`hls/dct2d_loeffler.cpp` describes one 8 × 8 block per call of
-`dct2d_modified_loeffler(in, out, cfg, status)`:
+## 4 Timing
+
+**Clocks.** Measured in the simulation of the RTL for 64 photos
+([results/image_regression.md](../results/image_regression.md)):
+
+| | processor of the paper | row-parallel variant |
+|---|---|---|
+| block | 128 clocks, 104 with rows 4 … 7 skipped | 8 clocks |
+| N blocks without stalls, first input to last output | 128·N − 24·N<sub>skipped</sub> + 16 | 8·N + 25 |
+| first coefficient after the first pixel or row | 80 clocks, 56 when skipped | 25 clocks |
+| 1920 × 1080 at 207 MHz | 50 frames per second | 799 frames per second |
+
+![Frame rate](figures/throughput.png)
+
+**Long paths.** The decision of the TSC unit has to steer the kept register, the controller and the address generator in
+one clock. Four details keep this path short:
+
+* the comparison follows the flow graph: X(3) and X(5) are complete one clock after the other six outputs, so six comparisons are
+  finished and registered before the clock of the decision, which has to do only two;
+* the differences are registered with five bits and a flag instead of twelve bits per coefficient;
+* the limit TI[m] is registered, because the threshold is set eight clocks before it is used;
+* the kept register, the controller and the address generator use the decision directly, none of them waits for another.
+
+Every arithmetic stage holds one 12-bit addition behind an OR gate, one constant multiplication, or one 22-bit addition of
+three operands. On the 7 series the longest path takes 2.4 ns of logic, without routing: a constant multiplier
+([timing report](../artifacts/synthesis/core_lut_timing.txt)). Placed and routed with open tools for a Lattice ECP5, a 40 nm device:
+
+| design | clock, three seeds | longest path after routing |
+|---|---|---|
+| processor of the paper, multipliers in LUTs | 140 … 147 MHz | constant multiplier of rotation C1; with one seed the TSC decision to the kept register |
+| processor of the paper, multipliers in DSP blocks | 134 … 155 MHz | TSC decision to the address generator or the kept register |
+| row-parallel variant, multipliers in DSP blocks | 103 … 116 MHz | read multiplexer of the transpose buffer and first adder of the column engine |
+
+**Stalls.** `ce` stops every register of the core when a pixel is missing or the sink is busy. The skipped pixels are
+the exception: they are taken while the column pass runs.
+
+## 5 Switching activity
+
+`python3 python/scripts/switching_activity.py` counts, clock by clock, the register bits that toggle in the simulated
+core for 128 × 128 crops of six photos ([results/switching_activity.md](../results/switching_activity.md)):
+
+| photo | similar rows | toggles per block, TSC off → on | change | words written to the bank |
+|---|---|---|---|---|
+| moon | 60 % | 5853 → 5479 | −6.4 % | 30 of 64 |
+| retina | 39 % | 6080 → 5664 | −6.8 % | 42 |
+| rocket | 44 % | 6262 → 5739 | −8.4 % | 39 |
+| camera | 11 % | 6841 → 6684 | −2.3 % | 58 |
+| coffee | 9 % | 6980 → 6897 | −1.2 % | 59 |
+| gravel | 0 % | 7257 → 7257 | 0.0 % | 64 |
+
+*Moon* contains every pixel row twice. Two thirds of the toggles are in the engine, which has to transform a row before the TSC unit can compare it. The
+savings are the words that are not written, equal samples in the column pass, and the rows of skipped blocks that
+are not transformed at all.
+
+![Savings](figures/tsc_savings.png)
+
+## 6 HLS code
+
+[`hls/dct2d_core.cpp`](../hls/dct2d_core.cpp) follows the RTL. One call processes one block:
 
 | element | implementation |
 |---|---|
-| interface | `in[8][8]` and `out[8][8]` as `ap_memory`; `in` partitioned along dimension 2 (a row of 8 pixels per access), `out` along dimension 1 (a column of 8 coefficients per access) |
-| dataflow | `#pragma HLS DATAFLOW` between `row_pass` and `col_pass`; the 8 × 8 array `rows` between them is fully partitioned (registers) |
-| `ROW_LOOP` | 8 iterations, `PIPELINE II=1`: level shift, inlined `dct8_loeffler<row_t>`, TSC decision, write of the (replaced) row |
-| `COL_LOOP` | 8 iterations, `PIPELINE II=1`: inlined `dct8_loeffler<col_t>`, normalisation `(z + 16) >> 5`, triangular zone |
-| types | `ap_int<13>` row words, `ap_int<16>` column words, `ap_int<12>` coefficients, `ap_int<33>` products and fused sums, `ap_uint<17>` SAD |
-| constants | the RTL's 15-bit rotation constants and threshold table |
+| interface | AXI4-Stream for pixels and coefficients, settings and block status as arguments |
+| `GROUP` loop | one iteration per group of eight clocks, with the slots A, B, C of the controller |
+| `transfer()` | slots A and C: eight samples in, eight words out, `PIPELINE II=1` |
+| `compute()` | slot B: engine and comparison, one instance (`ALLOCATION limit=1`) |
+| register bank | `bank[64]` in LUT RAM, `line_of[8]` as address generator |
+| types | `ap_int<12>` words, `ap_int<22>` products |
 
-* The TSC state (`ref[8]`, threshold index, mask, similar-pair count) is carried from one
-  `ROW_LOOP` iteration to the next. The recurrence SAD → compare → select → `ref` has
-  distance 1; the RTL shortens it with the dual SAD, while in HLS the scheduler must close
-  it within one initiation interval at the requested clock. The csynth report
-  (`build/hls_dct2d/artix7/syn/report/`) gives the achieved II and latency.
-* Without the Xilinx headers the same source compiles with `int32_t` / `int64_t` types.
-  No value exceeds its `ap_int` width, so both builds produce identical integers; the
-  g++ build passes the golden vectors and all 64 photo sets in both modes.
-* `hls/run_hls.tcl` runs `csim_design` on `vectors/`, `csynth_design`, and with
-  `DCT_COSIM=1` / `DCT_EXPORT=1` co-simulation and IP export; `DCT_PART` and `DCT_CLK_NS`
-  select the part (default `xc7a100tcsg324-1`) and the clock (default 5 ns).
+[`hls/dct2d_row_parallel.cpp`](../hls/dct2d_row_parallel.cpp) is a `DATAFLOW` region of a row pass and a column pass,
+each a loop with `II = 1`.
 
-## 6. Software models
+Without the Vitis headers the same source compiles with 64-bit integers. `-DDCT_CHECK_WIDTHS` replaces them with a
+class that stops at the first value outside the declared width; the smoke test runs both builds.
 
-| Python (`python/loeffler2d/`) | MATLAB (`matlab/`) | content |
+```bash
+vitis_hls -f hls/run_hls.tcl                               # dct2d_core: C simulation and synthesis
+DCT_TOP=dct2d_row_parallel vitis_hls -f hls/run_hls.tcl
+DCT_COSIM=1 vitis_hls -f hls/run_hls.tcl                   # with C/RTL co-simulation
+make hls-csim                                              # C simulation with g++
+```
+
+## 7 Software models
+
+| Python, `python/loeffler2d/` | MATLAB, `matlab/` | content |
 |---|---|---|
-| `constants.py` | `ldct_constants.m` | rotation constants, quantised to CF bits |
-| `loeffler.py` | `loeffler_dct8.m` | floating-point Loeffler flow graph (scale √8) |
-| `fixed_point.py` | `loeffler_dct8_fixed.m` | bit-accurate engine, row and column passes, word-length analysis |
-| `tsc.py` | `tsc_unit.m`, `threshold_table.m`, `triangle_mask.m` | TSC decisions, stage 2, zone |
-| `processor.py` | `dct2d_modified_loeffler.m`, `dct2d_image.m` | 2-D processor on blocks and images |
-| `reference.py` | `dct_matrix8.m`, `idct2d_image.m`, `psnr_u8.m` | orthonormal DCT, inverse, blocks, PSNR |
-| `codec.py` | `jpeg_qtable.m` | JPEG-style quantisation loop |
-| `opcount.py` | — | operation counting on the Loeffler graph |
-| `photos.py`, `images.py` | — | photo set, size pyramid, synthetic scenes, vector blocks |
-| `vectors.py` | `read_vectors.m`, `check_vector_dir.m` | golden-vector files |
+| `core_model.py` | `core_dct8.m`, `ssu.m` | 12-bit engine with safe scaling; schedule and state codes of the controller |
+| `row_parallel.py`, `fixed_point.py` | `loeffler_dct8_fixed.m` | engine with growing words, word-length analysis |
+| `tsc.py` | `tsc_unit.m`, `threshold_table.m` | decisions, thresholds, register lines |
+| `processor.py` | `dct2d_modified_loeffler.m`, `dct2d_image.m` | 2-D processor for blocks and images |
+| `loeffler.py`, `constants.py`, `reference.py` | `loeffler_dct8.m`, `ldct_constants.m`, `dct_matrix8.m` | floating-point flow graph, constants, orthonormal DCT |
+| `algorithms.py`, `opcount.py` | | algorithms of Table I with counted operations; operations and writes per block |
+| `paper.py` | | Table I, power budget and settings of the paper |
+| `codec.py` | `jpeg_qtable.m`, `psnr_u8.m` | JPEG-style quantisation, PSNR |
+| `vectors.py` | `read_vectors.m`, `check_vector_dir.m` | golden vectors |
+| `__main__.py` | `demo_modified_loeffler.m` | one photo: decisions, PSNR, clocks, test vectors |
+| `photos.py`, `images.py` | | photo set, size pyramid, directed blocks |
 
-Both models are bit-exact with the RTL: the Python model generates the vectors, and the
-MATLAB model passes `vectors/` and the 16 photo sets at 1/8 size.
+[`docs/demo/dct2d_core.js`](demo/dct2d_core.js) is the 12-bit processor in JavaScript for the [browser demo](index.html).
 
-## 7. Experiment pipeline for the photo study
+Both processors have the same interface:
 
-1. **Photos** (`photos.py`): 16 photos shipped with scikit-image and scikit-learn
-   ([sources and licences](image_sources.md)). Colour photos become 8-bit luma with the
-   BT.601 weights (0.299, 0.587, 0.114), rounded half up.
-2. **Crop**: centred, to a multiple of 64 pixels in both directions, so that every size
-   of the pyramid is a multiple of 8.
-3. **Size pyramid**: the mean of every k × k square (k = 2, 4, 8), rounded half up. All
-   sizes show the same scene; nothing is upsampled. Sizes range from 48 × 32 to
-   1408 × 1408 (24 to 30 976 blocks).
-4. **Model runs** (`size_study.py`): the exact transform and TSC with t0 = 0.001 and 0.003
-   on every image; PSNR of the inverse transform of unquantised coefficients; PSNR after
-   quantisation with the standard luminance table scaled to quality 50 and 75 (IJG
-   scaling) and a floating-point inverse; column-pass operations from `opcount.py`.
-5. **Hardware runs** (`gen_image_vectors.py`, `image_regression.py`): golden vectors of
-   every image in both modes, then the Verilog test bench (Icarus Verilog, cycle counts),
-   the HLS C++ (g++) and, at 1/8 size, the MATLAB model.
+```python
+from loeffler2d import CoreProcessor, RowParallelProcessor, TSCConfig, EXACT
 
-Outputs: [`results/size_study.md`](../results/size_study.md) and `.csv`,
-[`results/image_regression.md`](../results/image_regression.md) and
-[`results/rtl_cycles.csv`](../results/rtl_cycles.csv).
+coefs, blocks = CoreProcessor(TSCConfig()).forward(image_u8)     # coefs in units of the orthonormal DCT
+blocks.similar, blocks.skipped                                    # decisions per block
+CoreProcessor(EXACT).transform_blocks(b).words                    # output words of the RTL, TSC off
+```
 
-## 8. Design artifacts
+## 8 Experiments with photos
 
-[`artifacts/`](../artifacts/) holds the outputs of the design flow that are useful without
-the tools: synthesis statistics, schematics and the test-bench waveform. Every push also
-produces them as downloadable workflow artifacts (`design-artifacts`, `photo-regression`),
-together with the mapped netlists (JSON and Verilog) and every simulation log; see
-[artifacts/README.md](../artifacts/README.md).
+1. **Photos.** 16 photos from scikit-image and scikit-learn ([sources and licences](image_sources.md)), converted to
+   8-bit luma with the BT.601 weights.
+2. **Sizes.** Every photo is cropped to a multiple of 64 pixels and averaged over 2 × 2, 4 × 4 and 8 × 8 pixels: 64
+   images from 48 × 32 to 1408 × 1408, 123 505 blocks. Nothing is upsampled.
+3. **Quality.** The coefficients are quantised with the luminance table of JPEG at quality 50 and 75 and transformed
+   back in floating point. The loss of the TSC unit is the PSNR with the unit on minus the PSNR with the unit off.
+4. **Hardware.** The same 64 images run through the RTL, the HLS code and, at 1/8 size, the MATLAB model.
+
+![Photo set](figures/photo_set.png)
+
+| script | output |
+|---|---|
+| `size_study.py` | [results/size_study.md](../results/size_study.md), `.csv` |
+| `paper_claims.py` | [results/paper_claims.md](../results/paper_claims.md) |
+| `switching_activity.py` | [results/switching_activity.md](../results/switching_activity.md), `.csv` |
+| `image_regression.py` | [results/image_regression.md](../results/image_regression.md), [`rtl_clocks.csv`](../results/rtl_clocks.csv) |
+| `synth_report.py` | [results/synthesis.md](../results/synthesis.md) |
+| `make_figures.py` | [figures](figures) |
+
+## 9 Design artifacts
+
+[`artifacts/`](../artifacts) holds the outputs of the tools: synthesis reports, schematics of all modules and the waveforms
+of both designs with GTKWave layouts. Every push builds them again and attaches them to the workflow run, together with
+the mapped netlists and all logs.

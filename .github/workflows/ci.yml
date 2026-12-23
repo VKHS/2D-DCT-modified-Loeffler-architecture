@@ -1,7 +1,8 @@
-name: smoke-test
+name: verification
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -22,6 +23,53 @@ jobs:
       - name: Smoke test (Python, HLS C-sim, Verilog, Octave)
         run: bash scripts/smoke_test.sh
 
+  random-and-mutation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install Icarus Verilog
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends iverilog
+      - name: Install Python packages
+        run: python -m pip install -r python/requirements.txt
+      - name: Random regression
+        run: python python/scripts/random_regression.py --rounds 60
+      - name: Mutation test
+        run: python python/scripts/mutation_test.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: random-and-mutation
+          path: |
+            build/random/summary.md
+            build/mutation/summary.md
+
+  formal-and-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Yosys and Icarus Verilog
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends yosys iverilog
+      - name: Formal proofs
+        run: bash scripts/run_formal.sh
+      - name: Post-synthesis simulation
+        if: always()
+        run: bash scripts/run_gate_sim.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: formal-and-gates
+          path: |
+            build/formal/*.log
+            build/gate/*.txt
+            build/gate/*.log
+
   photo-regression:
     runs-on: ubuntu-latest
     steps:
@@ -29,49 +77,73 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Install simulators and Octave
+      - name: Install Icarus Verilog and Octave
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends iverilog octave
       - name: Install Python packages
         run: python -m pip install -r python/requirements.txt
-      - name: 16 photos x 4 sizes through RTL, HLS C++ and MATLAB
+      - name: 16 photos at 4 sizes through RTL, HLS and the MATLAB model
         run: bash scripts/run_image_regression.sh
-      - name: Summary
-        if: always()
+      - name: Switching activity, has to reproduce results/switching_activity.csv
         run: |
-          cat build/image_regression/summary.md || true
-          echo "::group::rtl_cycles.csv"
-          cat build/image_regression/rtl_cycles.csv || true
-          echo "::endgroup::"
+          python python/scripts/switching_activity.py
+          git diff --exit-code results/switching_activity.csv
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: photo-regression
-          path: |
-            build/image_regression/summary.md
-            build/image_regression/rtl_cycles.csv
-            build/image_regression/*.log
-          if-no-files-found: warn
+          path: build/image_regression/
+          if-no-files-found: error
 
   design-artifacts:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Install Yosys, Graphviz and Icarus Verilog
+      - name: Install Yosys, nextpnr, Graphviz and Icarus Verilog
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends yosys graphviz iverilog
-      - name: Synthesis statistics, schematics and waveform
+          sudo apt-get install -y --no-install-recommends yosys nextpnr-ecp5 graphviz iverilog
+      - name: Synthesis, place and route, schematics and waveforms
         run: bash scripts/make_artifacts.sh
       - name: Reports
         run: |
-          cat build/artifacts/yosys/version.txt
-          cat build/artifacts/yosys/stat_xc7.txt
-          cat build/artifacts/yosys/stat_xc7_lc.txt
-          cat build/artifacts/yosys/inventory.txt
+          for f in build/artifacts/synthesis/*.txt; do
+            echo "::group::$(basename "$f")"; cat "$f"; echo "::endgroup::"
+          done
       - uses: actions/upload-artifact@v7
         with:
           name: design-artifacts
           path: build/artifacts/
           if-no-files-found: error
+
+  reuse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install Icarus Verilog
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends iverilog
+      - name: Python package, command-line tool, own photo through the RTL
+        run: |
+          python -m venv build/venv
+          build/venv/bin/pip install .
+          build/venv/bin/loeffler2d docs/social_preview.png --map build/map.png --vectors build/photo
+          iverilog -g2005 -o build/photo.vvp rtl/tb/tb_core.v rtl/tb/core_monitor.v -f rtl/core/files.f
+          vvp -n build/photo.vvp +vec=build/photo | tee build/photo.log
+          grep -q '^PASS' build/photo.log
+      - name: FuseSoC
+        run: |
+          python -m pip install fusesoc
+          fusesoc --cores-root . run --target=sim vkhs:dsp:dct2d_loeffler --stall_in=20 --stall_out=20 | tee build/sim.log
+          grep -q '^PASS' build/sim.log
+          fusesoc --cores-root . run --target=sim_axis vkhs:dsp:dct2d_loeffler --frame=3 --stall_in=50 | tee build/sim_axis.log
+          grep -q '^PASS' build/sim_axis.log
+      - name: Notebook
+        run: |
+          python -m pip install -r python/requirements.txt nbconvert ipykernel
+          jupyter nbconvert --to notebook --execute --output-dir build notebooks/dct2d_colab.ipynb

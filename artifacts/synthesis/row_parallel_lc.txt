@@ -1,0 +1,184 @@
+8. Printing statistics.
+
+=== $paramod$00fd8ee4887a6c81076d90aea675603bfcb15944\loeffler_dct8 ===
+
+   Number of wires:                200
+   Number of wire bits:           4042
+   Number of public wires:          65
+   Number of public wire bits:    1481
+   Number of ports:                  8
+   Number of port bits:            262
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               1211
+     CARRY4                        136
+     DSP48E1                        11
+     FDRE                          341
+     LUT2                          483
+     LUT3                            3
+     LUT4                          160
+     SRL16E                         77
+
+   Estimated number of LCs:        323
+
+=== $paramod$04d90dd116897ea6330ae42f301fae70894905ba\loeffler_dct8 ===
+
+   Number of wires:                211
+   Number of wire bits:           3576
+   Number of public wires:          67
+   Number of public wire bits:    1211
+   Number of ports:                  8
+   Number of port bits:            194
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               1041
+     CARRY4                        120
+     DSP48E1                        11
+     FDRE                          299
+     LUT2                          411
+     LUT3                            3
+     LUT4                          142
+     SRL16E                         55
+
+   Estimated number of LCs:        278
+
+=== $paramod\transpose_buffer\W=s32'00000000000000000000000000001101 ===
+
+   Number of wires:               2119
+   Number of wire bits:           4379
+   Number of public wires:          74
+   Number of public wire bits:    1083
+   Number of ports:                  7
+   Number of port bits:            217
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               3458
+     FDRE                          834
+     INV                             7
+     LUT1                            9
+     LUT2                          139
+     LUT3                          329
+     LUT4                          470
+     LUT5                          392
+     LUT6                          814
+     MUXF7                         349
+     MUXF8                         115
+
+   Estimated number of LCs:       2005
+
+=== $paramod\tsc_unit\W=s32'00000000000000000000000000001101 ===
+
+   Number of wires:                315
+   Number of wire bits:           3726
+   Number of public wires:          39
+   Number of public wire bits:     904
+   Number of ports:                 15
+   Number of port bits:            234
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               1175
+     CARRY4                        130
+     FDRE                          336
+     INV                           208
+     LUT1                           15
+     LUT2                          221
+     LUT3                           99
+     LUT4                           11
+     LUT5                           24
+     LUT6                          107
+     MUXF7                          22
+     MUXF8                           2
+
+   Estimated number of LCs:        297
+
+=== dct2d_controller ===
+
+   Number of wires:                 39
+   Number of wire bits:             91
+   Number of public wires:          15
+   Number of public wire bits:      34
+   Number of ports:                 13
+   Number of port bits:             26
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 44
+     CARRY4                          3
+     FDRE                           23
+     INV                             5
+     LUT3                            1
+     LUT4                            3
+     LUT6                            8
+     MUXF7                           1
+
+   Estimated number of LCs:         12
+
+=== dct2d_top ===
+
+   Number of wires:                101
+   Number of wire bits:           1594
+   Number of public wires:          37
+   Number of public wire bits:     798
+   Number of ports:                 15
+   Number of port bits:            191
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                356
+     $paramod$00fd8ee4887a6c81076d90aea675603bfcb15944\loeffler_dct8      1
+     $paramod$04d90dd116897ea6330ae42f301fae70894905ba\loeffler_dct8      1
+     $paramod\transpose_buffer\W=s32'00000000000000000000000000001101      1
+     $paramod\tsc_unit\W=s32'00000000000000000000000000001101      1
+     BUFG                            1
+     CARRY4                         32
+     FDRE                          110
+     IBUF                           81
+     INV                            16
+     LUT2                            1
+     OBUF                          110
+     dct2d_controller                1
+
+   Estimated number of LCs:          1
+
+=== design hierarchy ===
+
+   dct2d_top                         1
+     $paramod$00fd8ee4887a6c81076d90aea675603bfcb15944\loeffler_dct8      1
+     $paramod$04d90dd116897ea6330ae42f301fae70894905ba\loeffler_dct8      1
+     $paramod\transpose_buffer\W=s32'00000000000000000000000000001101      1
+     $paramod\tsc_unit\W=s32'00000000000000000000000000001101      1
+     dct2d_controller                1
+
+   Number of wires:               2985
+   Number of wire bits:          17408
+   Number of public wires:         297
+   Number of public wire bits:    5511
+   Number of ports:                 66
+   Number of port bits:           1124
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               7280
+     BUFG                            1
+     CARRY4                        421
+     DSP48E1                        22
+     FDRE                         1943
+     IBUF                           81
+     INV                           236
+     LUT1                           24
+     LUT2                         1255
+     LUT3                          435
+     LUT4                          786
+     LUT5                          416
+     LUT6                          929
+     MUXF7                         372
+     MUXF8                         117
+     OBUF                          110
+     SRL16E                        132
+
+   Estimated number of LCs:       2583
+

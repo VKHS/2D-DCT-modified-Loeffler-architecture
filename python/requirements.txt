@@ -1,5 +1,6 @@
 numpy>=1.22
 scipy>=1.8
+pillow>=9
 matplotlib>=3.6
 scikit-image>=0.19
 scikit-learn>=1.0

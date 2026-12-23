@@ -1,0 +1,97 @@
+[*] GTKWave save file: processor of the paper with the vectors vectors/core/tsc
+[*]   gtkwave artifacts/waveforms/tb_core.fst artifacts/waveforms/core.gtkw
+[dumpfile] "tb_core.fst"
+[timestart] 0
+[size] 1700 980
+[pos] -1 -1
+*-18.500000 0 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[treeopen] tb_core.
+[treeopen] tb_core.dut.
+[sst_width] 260
+[signals_width] 300
+[sst_expanded] 1
+[sst_vpaned_height] 280
+@28
+tb_core.clk
+tb_core.rst
+@200
+-pixels
+@28
+tb_core.dut.px_valid
+tb_core.dut.px_ready
+@24
+tb_core.dut.px_data[7:0]
+@28
+tb_core.dut.dropping
+@200
+-controller
+@28
+tb_core.dut.state[4:0]
+tb_core.dut.ce
+tb_core.dut.a_row
+tb_core.dut.a_col
+@24
+tb_core.dut.a_idx[2:0]
+@28
+tb_core.dut.b_row
+tb_core.dut.b_col
+tb_core.dut.u_ctrl.b_drop
+@24
+tb_core.dut.b_idx[2:0]
+@28
+tb_core.dut.c_row
+tb_core.dut.c_col
+@24
+tb_core.dut.c_idx[2:0]
+@200
+-DCT engine
+@28
+tb_core.dut.start_row
+tb_core.dut.start_col
+tb_core.dut.u_engine.v[6:0]
+tb_core.dut.y_valid
+@22
+tb_core.dut.y[95:0]
+tb_core.dut.kept[95:0]
+@200
+-TSC unit
+@28
+tb_core.dut.dec_en
+tb_core.dut.u_tsc.big_q[7:0]
+@22
+tb_core.dut.u_tsc.low_q[39:0]
+@28
+tb_core.dut.u_tsc.early_ok
+@24
+tb_core.dut.blk_thr[3:0]
+tb_core.dut.u_tsc.limit[4:0]
+@28
+tb_core.dut.similar
+tb_core.dut.skip
+@200
+-register bank
+@24
+tb_core.dut.bank_line[2:0]
+tb_core.dut.order[2:0]
+@420
+tb_core.dut.write_word[11:0]
+@24
+tb_core.dut.u_bank.rd_line[2:0]
+@420
+tb_core.dut.bank_q[11:0]
+@200
+-coefficients
+@28
+tb_core.dut.coef_valid
+tb_core.dut.coef_ready
+@24
+tb_core.dut.coef_u[2:0]
+tb_core.dut.coef_v[2:0]
+@420
+tb_core.dut.coef_data[11:0]
+@28
+tb_core.dut.coef_last
+tb_core.dut.blk_similar[7:0]
+tb_core.dut.blk_skipped
+[pattern_trace] 1
+[pattern_trace] 0

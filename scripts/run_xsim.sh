@@ -1,24 +1,32 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  Vivado simulator (xsim) regression; run from anywhere, works in the repo root
-#  because the test benches read vectors/ with relative paths.
+#  Vivado simulator (xsim) regression with the same test benches as
+#  scripts/run_rtl_sim.sh.  Run from anywhere; needs the Vivado tools in PATH.
 #
 #      bash scripts/run_xsim.sh
 # =============================================================================
 set -euo pipefail
 cd "$(dirname "$0")/.."
-RTL="rtl/loeffler_dct8.v rtl/tsc_unit.v rtl/transpose_buffer.v rtl/dct2d_controller.v rtl/dct2d_top.v"
+CORE="$(tr '\n' ' ' < rtl/axi/files.f)"           # rtl/core and the AXI4-Stream ports
+RP="$(tr '\n' ' ' < rtl/row_parallel/files.f)"
 
-xvlog rtl/loeffler_dct8.v rtl/tb/tb_loeffler_dct8.v
-xelab tb_loeffler_dct8 -s tb_engine
-xsim tb_engine -R | grep -E '^(PASS|FAIL|MISMATCH)'
+xvlog $CORE $RP rtl/tb/core_monitor.v rtl/tb/tb_core.v rtl/tb/tb_row_parallel.v rtl/tb/tb_engines.v \
+    rtl/tb/tb_axis.v
+for tb in tb_engines tb_core tb_row_parallel tb_axis; do xelab "$tb" -s "$tb"; done
 
-for mode in exact tsc; do
-    define=""
-    [ "$mode" = tsc ] && define="-d MODE_TSC"
-    xvlog $define $RTL rtl/tb/tb_dct2d_top.v
-    for gaps in 0 1; do
-        xelab tb_dct2d_top -generic_top "GAPS=$gaps" -s "tb_${mode}_${gaps}"
-        xsim "tb_${mode}_${gaps}" -R | grep -E '^(PASS|FAIL|MISMATCH|STATUS)'
-    done
+sim() {                                    # sim <bench> <plusargs without +...>
+    local tb="$1"; shift
+    local args=(); for a in "$@"; do args+=(-testplusarg "$a"); done
+    xsim "$tb" "${args[@]}" -R | grep -E '^(PASS|FAIL|MISMATCH|STATUS|SEQUENCE|MONITOR|CYCLE|PROTOCOL)'
+}
+sim tb_engines
+for set in exact tsc ladder0 ladder1 ladder2; do
+    sim tb_core "vec=vectors/core/$set"
+    sim tb_core "vec=vectors/core/$set" stall_in=30 stall_out=30
+    sim tb_row_parallel "vec=vectors/row_parallel/$set"
+    sim tb_row_parallel "vec=vectors/row_parallel/$set" stall_in=30
 done
+sim tb_core vec=vectors/core/tsc resets=25
+sim tb_row_parallel vec=vectors/row_parallel/tsc resets=25
+sim tb_axis vec=vectors/core/tsc frame=3
+sim tb_axis vec=vectors/core/tsc frame=2 stall_in=90 stall_out=20

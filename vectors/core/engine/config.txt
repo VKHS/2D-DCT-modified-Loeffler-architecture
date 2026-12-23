@@ -1,0 +1,4 @@
+n_vectors = 512
+w_in = 12
+w_out = 12
+coef_frac = 10

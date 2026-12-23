@@ -1,7 +1,8 @@
-"""Bit-accurate fixed-point model of the pipelined Loeffler engine.
+"""Fixed-point arithmetic of the row-parallel variant: no scaling, growing words.
 
-This is the golden model of the RTL (``rtl/loeffler_dct8.v``) and the HLS
-code (``hls/dct2d_loeffler.cpp``); all three produce identical integers.
+Golden model of ``rtl/row_parallel/loeffler_dct8.v`` and of the row-parallel HLS
+and MATLAB code; all of them produce identical integers.  The 12-bit engine of
+the paper with its safe scaling units is in ``core_model.py``.
 
 Arithmetic rules
 ----------------
@@ -50,6 +51,11 @@ class FixedPointConfig:
     def row_in_bits(self) -> int:
         """Width of the level-shifted, pre-scaled row-engine input."""
         return self.pixel_bits + self.row_frac
+
+    @property
+    def row_lsb(self) -> float:
+        """LSBs of a row word per unit of the orthonormal row DCT."""
+        return float(np.sqrt(8.0) * (1 << self.row_frac))
 
 
 def _rshift_round(v, s: int):

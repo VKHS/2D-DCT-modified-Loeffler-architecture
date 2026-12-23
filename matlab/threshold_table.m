@@ -1,8 +1,6 @@
-function t = threshold_table(rf, unit)
-%THRESHOLD_TABLE Integer SAD thresholds TINT(m+1), m = 0..15.
-%   A row is replaced when SAD(Y_r, Y_ref) < TINT(m+1), which equals
-%   mean(|X_r - X_ref|)/255 < m*unit for the orthonormal row DCT X.
-if nargin < 2, unit = 0.001; end
-scale = unit * 255 * 8 * sqrt(8) * 2^rf;
-t = floor((0:15) * scale + 0.5);
+function t = threshold_table(row_lsb)
+%THRESHOLD_TABLE Integer thresholds TI(m+1), m = 0..15, of the TSC unit.
+%   abs(dY) < TI(m+1) decides exactly like abs(dX)/255 < m*0.001, where X is the
+%   orthonormal row DCT and Y = X * ROW_LSB the integer row word.
+t = ceil(round((0:15) * 0.001 * 255 * row_lsb * 1e9) / 1e9);
 end

@@ -1,0 +1,295 @@
+
+14. Printing statistics.
+
+=== $paramod$21226c9b17dc6ea2e276aedfc8e2f906c8149d18\core_ssu ===
+
+   Number of wires:                  3
+   Number of wire bits:            128
+   Number of public wires:           3
+   Number of public wire bits:     128
+   Number of ports:                  2
+   Number of port bits:             96
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                  4
+     $or_1                           4
+
+=== $paramod$86bf43cb9182cdad20cc01896fffbab506d15d62\core_dct_engine ===
+
+   Number of wires:                145
+   Number of wire bits:           2384
+   Number of public wires:          98
+   Number of public wire bits:    1728
+   Number of ports:                  8
+   Number of port bits:            198
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                109
+     $add_11                         1
+     $add_12                        14
+     $add_13                         6
+     $add_18                         1
+     $add_20                         1
+     $add_22                         1
+     $dffe_11                       10
+     $dffe_12                       27
+     $dffe_18                        3
+     $dffe_20                        4
+     $dffe_21                        2
+     $dffe_22                        2
+     $logic_and_1                    7
+     $mul_18                         3
+     $mul_20                         4
+     $mul_21                         2
+     $mul_22                         2
+     $paramod$21226c9b17dc6ea2e276aedfc8e2f906c8149d18\core_ssu      3
+     $paramod$ec7d1ed4c15adfcc9136513be6363d49182ac2d8\core_ssu      2
+     $sdffe_7                        1
+     $sub_11                         1
+     $sub_12                         9
+     $sub_20                         3
+
+=== $paramod$ec7d1ed4c15adfcc9136513be6363d49182ac2d8\core_ssu ===
+
+   Number of wires:                  3
+   Number of wire bits:            224
+   Number of public wires:           3
+   Number of public wire bits:     224
+   Number of ports:                  2
+   Number of port bits:            192
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                  8
+     $or_1                           8
+
+=== $paramod\core_register_bank\W=s32'00000000000000000000000000001100 ===
+
+   Number of wires:                 44
+   Number of wire bits:            110
+   Number of public wires:          16
+   Number of public wire bits:      52
+   Number of ports:                 14
+   Number of port bits:             46
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 32
+     $add_3                          1
+     $and_1                          9
+     $eq_3                           4
+     $logic_and_1                    2
+     $logic_not_3                    1
+     $mem_v2                         2
+     $mux_1                          2
+     $mux_3                          3
+     $mux_6                          1
+     $not_1                          4
+     $or_1                           2
+     $sdffe_3                        1
+
+=== $paramod\core_tsc\W=s32'00000000000000000000000000001100 ===
+
+   Number of wires:                 93
+   Number of wire bits:            800
+   Number of public wires:          31
+   Number of public wire bits:     458
+   Number of ports:                 17
+   Number of port bits:            221
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                103
+     $add_5                          1
+     $and_1                          1
+     $dffe_1                         8
+     $dffe_5                         9
+     $eq_3                           1
+     $gt_5                           1
+     $logic_and_1                   19
+     $logic_not_1                    8
+     $logic_not_3                    1
+     $lt_5                           8
+     $mul_7                          1
+     $mux_12                         8
+     $mux_4                          2
+     $ne_2                           1
+     $neg_12                         8
+     $or_1                           1
+     $reduce_and_2                   2
+     $reduce_and_6                   1
+     $reduce_bool_2                  1
+     $reduce_bool_3                  1
+     $reduce_or_7                    8
+     $sdffe_1                        2
+     $sdffe_4                        1
+     $shiftx_80                      1
+     $sub_13                         8
+
+=== core_controller ===
+
+   Number of wires:                 55
+   Number of wire bits:             80
+   Number of public wires:          22
+   Number of public wire bits:      36
+   Number of ports:                 18
+   Number of port bits:             30
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 50
+     $add_3                          2
+     $and_1                          1
+     $dff_1                          1
+     $eq_2                           1
+     $eq_3                           2
+     $logic_and_1                    6
+     $logic_not_1                    5
+     $logic_or_1                     6
+     $mux_1                          5
+     $mux_2                          1
+     $mux_3                          3
+     $not_1                          1
+     $or_1                           3
+     $reduce_and_2                   1
+     $sdffe_1                        5
+     $sdffe_2                        1
+     $sdffe_3                        4
+     $xor_1                          2
+
+=== dct2d_core_top ===
+
+   Number of wires:                129
+   Number of wire bits:            735
+   Number of public wires:          54
+   Number of public wire bits:     506
+   Number of ports:                 20
+   Number of port bits:             65
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                108
+     $add_3                          1
+     $and_8                          1
+     $dffe_12                        8
+     $dffe_96                        1
+     $eq_3                          16
+     $logic_and_1                   21
+     $logic_not_1                    7
+     $logic_not_3                    3
+     $logic_or_1                     5
+     $mux_12                        11
+     $mux_4                          1
+     $mux_5                          2
+     $neg_4                          1
+     $not_1                          1
+     $not_8                          1
+     $or_8                           1
+     $paramod$86bf43cb9182cdad20cc01896fffbab506d15d62\core_dct_engine      1
+     $paramod\core_register_bank\W=s32'00000000000000000000000000001100      1
+     $paramod\core_tsc\W=s32'00000000000000000000000000001100      1
+     $reduce_and_2                   9
+     $reduce_bool_2                  1
+     $reduce_bool_5                  1
+     $reduce_or_2                    1
+     $sdffe_1                        1
+     $sdffe_2                        1
+     $sdffe_3                        1
+     $sdffe_8                        1
+     $shift_8                        2
+     $sub_5                          1
+     $xor_1                          4
+     core_controller                 1
+
+=== design hierarchy ===
+
+   dct2d_core_top                    1
+     $paramod$86bf43cb9182cdad20cc01896fffbab506d15d62\core_dct_engine      1
+       $paramod$21226c9b17dc6ea2e276aedfc8e2f906c8149d18\core_ssu      3
+       $paramod$ec7d1ed4c15adfcc9136513be6363d49182ac2d8\core_ssu      2
+     $paramod\core_register_bank\W=s32'00000000000000000000000000001100      1
+     $paramod\core_tsc\W=s32'00000000000000000000000000001100      1
+     core_controller                 1
+
+   Number of wires:                481
+   Number of wire bits:           4941
+   Number of public wires:         236
+   Number of public wire bits:    3612
+   Number of ports:                 87
+   Number of port bits:           1232
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                421
+     $add_11                         1
+     $add_12                        14
+     $add_13                         6
+     $add_18                         1
+     $add_20                         1
+     $add_22                         1
+     $add_3                          4
+     $add_5                          1
+     $and_1                         11
+     $and_8                          1
+     $dff_1                          1
+     $dffe_1                         8
+     $dffe_11                       10
+     $dffe_12                       35
+     $dffe_18                        3
+     $dffe_20                        4
+     $dffe_21                        2
+     $dffe_22                        2
+     $dffe_5                         9
+     $dffe_96                        1
+     $eq_2                           1
+     $eq_3                          23
+     $gt_5                           1
+     $logic_and_1                   55
+     $logic_not_1                   20
+     $logic_not_3                    5
+     $logic_or_1                    11
+     $lt_5                           8
+     $mem_v2                         2
+     $mul_18                         3
+     $mul_20                         4
+     $mul_21                         2
+     $mul_22                         2
+     $mul_7                          1
+     $mux_1                          7
+     $mux_12                        19
+     $mux_2                          1
+     $mux_3                          6
+     $mux_4                          3
+     $mux_5                          2
+     $mux_6                          1
+     $ne_2                           1
+     $neg_12                         8
+     $neg_4                          1
+     $not_1                          6
+     $not_8                          1
+     $or_1                          34
+     $or_8                           1
+     $reduce_and_2                  12
+     $reduce_and_6                   1
+     $reduce_bool_2                  2
+     $reduce_bool_3                  1
+     $reduce_bool_5                  1
+     $reduce_or_2                    1
+     $reduce_or_7                    8
+     $sdffe_1                        8
+     $sdffe_2                        2
+     $sdffe_3                        6
+     $sdffe_4                        1
+     $sdffe_7                        1
+     $sdffe_8                        1
+     $shift_8                        2
+     $shiftx_80                      1
+     $sub_11                         1
+     $sub_12                         9
+     $sub_13                         8
+     $sub_20                         3
+     $sub_5                          1
+     $xor_1                          6
+

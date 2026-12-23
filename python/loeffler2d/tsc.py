@@ -1,119 +1,122 @@
-"""Threshold Set and Comparison (TSC) unit and column-wise approximation.
+"""Threshold Set and Comparison (TSC) unit.
 
-Operation reduction of the paper works in two stages per 8x8 block:
+The unit reduces operations in two stages per 8x8 block (Section II of the paper):
 
 Stage 1 - row replacement
-    After the row DCT of row r, its spectrum is compared with the spectrum
-    kept for row r-1.  When the DCT-domain difference is below the current
-    threshold the row is *replaced* by its predecessor.  Whenever two
-    consecutive rows are not similar, the threshold is raised by one step
-    (0.001) for the next comparison, up to a maximum of 0.01.
+    After the DCT of row r, its spectrum is compared with the spectrum kept for
+    row r-1.  If the DCT difference is below the threshold, the row is similar:
+    its DCT is replaced by the one of the previous row, and both rows get the
+    same address in the register bank.
+    The threshold starts at the default 0.005 in every block.  Each time two
+    consecutive rows are not similar it is raised by one step (0.001) for the
+    next comparison, up to the maximum 0.010.
 
-Stage 2 - column-wise approximation
-    When the first four rows of the block show enough similarity, the energy
-    of the block is concentrated in the low-frequency triangle of the
-    spectrum.  The column pass then only produces the coefficients of the
-    triangular zone u + v <= Z; the rest are forced to zero.
+Stage 2 - rows 4..7 skipped
+    If the first four rows satisfy the threshold condition (rows 1, 2 and 3 are
+    similar to their predecessors), the next four rows are assumed to have the
+    same DCT.  They are not computed.
 
 Difference measure
-    d_r = mean_k |X_r[k] - X_ref[k]| / 255, with X the orthonormal row DCT of
-    8-bit pixels (i.e. the mean absolute DCT difference on a [0, 1] intensity
-    scale).  In hardware this is a sum of absolute differences of the
-    Loeffler-scaled row words compared with an integer threshold table:
+    Row r is similar when every one of the eight coefficients satisfies
 
-        SAD < TINT[m],   TINT[m] = round(m * 0.001 * 255 * 8 * sqrt(8) * 2**RF)
+        |X_r[k] - X_ref[k]| / 255 < T,
 
-    with threshold index m = 1..10 for thresholds 0.001..0.010.
+    with X the orthonormal 8-point row DCT of 8-bit pixels, i.e. the DCT of
+    intensities on a [0, 1] scale.  The hardware compares integers: a row word
+    has ``lsb`` LSBs per unit of X, so the test is |dY[k]| < TI[m] with
+
+        TI[m] = ceil(m * 0.001 * 255 * lsb),     T = m * 0.001,
+
+    which decides exactly like the real-valued inequality.  Threshold indices
+    m = 5..10 stand for 0.005..0.010.
+
+``metric`` and ``adapt`` select other readings of the paper's text for the
+sensitivity study in docs/paper_mapping.md; the hardware implements the defaults.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import math
+from dataclasses import dataclass
 
 import numpy as np
 
-APPROX_MODES = ("off", "tsc", "always")
+METRICS = ("max", "rms", "mean", "sum")
+ADAPT_RULES = ("next", "same")
+UNIT = 0.001
 
 
 @dataclass(frozen=True)
 class TSCConfig:
-    """Parameters of the TSC unit (threshold indices in units of ``unit``)."""
+    """TSC settings; threshold indices count steps of 0.001."""
 
-    enable: bool = True
-    t0: int = 1  # default threshold index  (0.001)
-    step: int = 1  # adaptive increment       (0.001)
-    tmax: int = 10  # maximum threshold index  (0.010)
-    min_similar: int = 3  # similar pairs among rows 0..3 that trigger stage 2
-    approx_mode: str = "tsc"  # 'off' | 'tsc' | 'always'
-    zone: int = 5  # keep coefficients with u + v <= zone
-    unit: float = 0.001
+    enable: bool = True  # stage 1
+    t0: int = 5  # default threshold  0.005
+    step: int = 1  # adaptive step      0.001
+    tmax: int = 10  # maximum threshold  0.010
+    skip: bool = True  # stage 2
+    metric: str = "max"
+    adapt: str = "next"
 
     def __post_init__(self):
-        if self.approx_mode not in APPROX_MODES:
-            raise ValueError(f"approx_mode must be one of {APPROX_MODES}")
-        if not (0 <= self.t0 <= 15 and 0 <= self.tmax <= 15 and 0 <= self.step <= 15):
+        if not all(0 <= v <= 15 for v in (self.t0, self.step, self.tmax)):
             raise ValueError("threshold indices are 4-bit values")
-        if not (0 <= self.min_similar <= 3):
-            raise ValueError("min_similar must be in 0..3")
-        if not (0 <= self.zone <= 14):
-            raise ValueError("zone must be in 0..14")
+        if self.metric not in METRICS or self.adapt not in ADAPT_RULES:
+            raise ValueError(f"metric in {METRICS}, adapt in {ADAPT_RULES}")
 
 
-EXACT = TSCConfig(enable=False, approx_mode="off")
+#: both stages off: the exact fixed-point transform
+EXACT = TSCConfig(enable=False, skip=False)
 
 
-def threshold_table(row_frac: int, unit: float = 0.001, size: int = 16) -> list[int]:
-    """Integer SAD thresholds TINT[m] for the Loeffler-scaled row words."""
-    scale = unit * 255.0 * 8.0 * np.sqrt(8.0) * (1 << row_frac)
-    return [int(np.floor(m * scale + 0.5)) for m in range(size)]
-
-
-def triangle_mask(zone: int) -> np.ndarray:
-    """Boolean 8x8 mask [v, u] of the kept low-frequency triangle u + v <= zone."""
-    v, u = np.mgrid[0:8, 0:8]
-    return (u + v) <= zone
+def threshold_table(lsb: float, size: int = 16) -> list[int]:
+    """Integer thresholds TI[m] for row words with ``lsb`` LSBs per unit of X."""
+    return [math.ceil(round(m * UNIT * 255.0 * lsb, 9)) for m in range(size)]
 
 
 @dataclass
 class TSCResult:
     rows: np.ndarray  # (..., 8, 8) row spectra after replacement
-    replaced: np.ndarray  # (..., 8) bool, row r replaced by row r-1
-    approx: np.ndarray  # (...,) bool, stage-2 approximation active
-    sad: np.ndarray  # (..., 8) SAD of row r vs its reference (row 0: 0)
-    tindex: np.ndarray  # (..., 8) threshold index used for row r
-    extra: dict = field(default_factory=dict)
+    similar: np.ndarray  # (..., 8) bool: row r uses the DCT of row r-1
+    skipped: np.ndarray  # (...,) bool: stage 2, rows 4..7 not computed
+    tindex: np.ndarray  # (..., 8) threshold index in force for row r
+    tfinal: np.ndarray  # (...,) threshold index after the block
+    line: np.ndarray  # (..., 8) register-bank line that holds row r
 
 
-def apply_tsc(row_coefs: np.ndarray, cfg: TSCConfig, row_frac: int) -> TSCResult:
+def apply_tsc(row_coefs: np.ndarray, cfg: TSCConfig, lsb: float) -> TSCResult:
     """Run the TSC unit on integer row spectra of shape (..., 8, 8) = (row r, u)."""
     y = np.asarray(row_coefs, dtype=np.int64)
     lead = y.shape[:-2]
     out = y.copy()
-    replaced = np.zeros(lead + (8,), dtype=bool)
-    sad_all = np.zeros(lead + (8,), dtype=np.int64)
-    tidx = np.zeros(lead + (8,), dtype=np.int64)
-    tint = np.asarray(threshold_table(row_frac, cfg.unit), dtype=np.int64)
+    similar = np.zeros(lead + (8,), dtype=bool)
+    tindex = np.zeros(lead + (8,), dtype=np.int64)
+    line = np.zeros(lead + (8,), dtype=np.int64)
+    table = np.asarray(threshold_table(lsb), dtype=np.int64)
 
     m = np.full(lead, cfg.t0, dtype=np.int64)
     ref = y[..., 0, :].copy()
-    n_sim_top = np.zeros(lead, dtype=np.int64)
-    tidx[..., 0] = m
+    top_similar = np.ones(lead, dtype=bool)
+    skipped = np.zeros(lead, dtype=bool)
+    tindex[..., 0] = m
     for r in range(1, 8):
-        tidx[..., r] = m
-        sad = np.abs(y[..., r, :] - ref).sum(axis=-1)
-        sad_all[..., r] = sad
-        similar = (sad < tint[m]) & bool(cfg.enable)
-        replaced[..., r] = similar
-        out[..., r, :] = np.where(similar[..., None], ref, y[..., r, :])
-        ref = np.where(similar[..., None], ref, y[..., r, :])
-        m = np.where(similar, m, np.minimum(m + cfg.step, cfg.tmax))
+        tindex[..., r] = m
+        d = np.abs(y[..., r, :] - ref)
+        limit = np.full(lead, cfg.tmax) if cfg.adapt == "same" else m
+        if cfg.metric == "max":
+            below = d.max(axis=-1) < table[limit]
+        else:
+            real = {"rms": lambda: np.sqrt(np.mean(d.astype(float) ** 2, axis=-1)),
+                    "mean": lambda: d.mean(axis=-1), "sum": lambda: d.sum(axis=-1)}[cfg.metric]()
+            below = real < limit * UNIT * 255.0 * lsb
+        sim = (below & bool(cfg.enable)) | skipped
+        similar[..., r] = sim
+        out[..., r, :] = np.where(sim[..., None], ref, y[..., r, :])
+        ref = out[..., r, :]
+        line[..., r] = line[..., r - 1] + ~sim
+        m = np.where(sim, m, np.minimum(m + cfg.step, cfg.tmax))
         if r <= 3:
-            n_sim_top += similar
-
-    if cfg.approx_mode == "always":
-        approx = np.ones(lead, dtype=bool)
-    elif cfg.approx_mode == "tsc" and cfg.enable:
-        approx = n_sim_top >= cfg.min_similar
-    else:
-        approx = np.zeros(lead, dtype=bool)
-    return TSCResult(out, replaced, approx, sad_all, tidx)
+            top_similar &= sim
+        if r == 3:
+            skipped = top_similar & bool(cfg.skip) & bool(cfg.enable)
+    return TSCResult(out, similar, skipped, tindex, m, line)

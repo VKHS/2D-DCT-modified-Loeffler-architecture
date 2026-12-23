@@ -1,0 +1,60 @@
+
+8. Executing STA pass (static timing analysis).
+Warning: Module 'MUXF7' has no timing arcs!
+Warning: Module 'CARRY4' has no timing arcs!
+Warning: Cell type '$scopeinfo' not recognised! Ignoring.
+Warning: Module 'RAM64M' has no timing arcs!
+Latest arrival time in 'dct2d_core_top' is 2433:
+    2433 (<unknown>)
+Warning: Critical-path does not terminate in a recognised endpoint.
+           $abc$60889$aiger60888$12252b
+    2433 $auto$abc9_ops.cc:1549:reintegrate$61406 (LUT4.I2->O)
+           $techmap63363$auto$abc9_ops.cc:1549:reintegrate$61406.A [2]
+    2195 $abc$60889$lut$aiger60888$12010 (LUT5.I0->O)
+           $techmap61790$abc$60889$lut$aiger60888$12010.A [0]
+    1564 $abc$60889$lut$aiger60888$11992 (LUT6.I3->O)
+           $techmap61789$abc$60889$lut$aiger60888$11992.A [3]
+    1157 $abc$60889$lut$aiger60888$11862 (LUT5.I4->O)
+           $techmap61787$abc$60889$lut$aiger60888$11862.A [4]
+    1030 $abc$60889$lut$aiger60888$11844 (LUT5.I0->O)
+           \u_engine.u2 [8]
+     399 $auto$ff.cc:266:slice$4746 (FDRE.C->Q)
+           \u_bank.clk
+      96 $auto$clkbufmap.cc:261:execute$63678 (BUFG.I->O)
+       0   \clk (<primary input>)
+Warning: Endpoint dct2d_core_top.\u_tsc.big_c [7] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_core_top.\u_tsc.big_c [6] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_core_top.\u_tsc.big_c [4] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_core_top.\u_tsc.big_c [2] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_core_top.\u_tsc.big_c [1] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_core_top.\u_tsc.big_c [0] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_core_top.\u_tsc.big_c [5] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_core_top.\u_tsc.big_c [3] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_core_top.\u_tsc.low_c [29] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_core_top.\u_tsc.low_c [28] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_core_top.\u_tsc.low_c [19] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_core_top.\u_tsc.low_c [18] has no (* sta_arrival *) value.
+
+Arrival histogram:
+ legend: * represents 3 endpoint(s)
+         + represents [1,3) endpoint(s)
+(  2299,   2204] |+
+(  2204,   2109] |+
+(  2109,   2014] | 
+(  2014,   1919] | 
+(  1919,   1824] |*+
+(  1824,   1729] |************+
+(  1729,   1634] |****** 
+(  1634,   1539] |*+
+(  1539,   1444] |*****+
+(  1444,   1349] |****+
+(  1349,   1254] |****+
+(  1254,   1159] |*+
+(  1159,   1064] |+
+(  1064,    969] |******+
+(   969,    874] |**+
+(   874,    779] |****** 
+(   779,    684] | 
+(   684,    589] |******** 
+(   589,    494] |+
+(   494,    399] |************************************************************ 

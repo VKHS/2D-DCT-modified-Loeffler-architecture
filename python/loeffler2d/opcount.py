@@ -1,16 +1,18 @@
 """Operation accounting on the Loeffler flow graph.
 
-The engine is described as a list of two-operand operations.  Two kinds of
-structural savings are evaluated:
+The engine is described as a list of two-operand operations.  The two stages of
+the TSC unit save operations in two ways:
 
-* output pruning - only the operations that feed the requested outputs are
-  executed (column-wise approximation keeps the triangle u + v <= Z);
-* repeated inputs - rows replaced by the TSC unit make column inputs equal.
-  Operations whose result is zero, that pass an operand through, that reduce
-  to a shift (x + x) or that recompute an existing value are free.
+* skipped rows - when rows 1, 2 and 3 are similar, rows 4..7 are not computed;
+* repeated inputs - rows that share one register-bank line make the inputs of
+  every column DCT equal.  Operations whose result is zero, that pass an operand
+  through, that reduce to a shift (x + x) or that recompute an existing value
+  are free.  In a skipped block all rows are equal and the column pass needs no
+  adder and no multiplier.
 
-The counts are what a data-aware engine with operand isolation would really
-execute; they do not change the bit-exact results of the processor.
+The first saving shortens the schedule of the paper's processor.  The second is
+what operand isolation or low switching activity can exploit; it does not change
+the number of clocks.
 """
 
 from __future__ import annotations
@@ -54,8 +56,8 @@ STAGE_OF = {
     **{d: 4 for d in ("Y1", "Y7", "Y3", "Y5")},
 }
 
-#: SAD comparison of two 8-word spectra: 8 sub + 8 abs + 7 add + 1 compare
-TSC_OPS_PER_COMPARISON = {"add": 15, "abs": 8, "cmp": 1}
+#: comparison of two 8-word spectra: 8 differences, 8 absolute values, 8 compares
+TSC_OPS_PER_COMPARISON = {"add": 8, "abs": 8, "cmp": 8}
 
 
 def full_counts() -> dict[str, int]:
@@ -76,7 +78,7 @@ def _needed(outputs) -> set[str]:
 
 @lru_cache(maxsize=None)
 def count_ops(input_labels: tuple[int, ...] = tuple(range(8)), outputs: tuple[str, ...] = OUTPUTS):
-    """Non-trivial (mult, add) operations for an equality pattern and output subset.
+    """Non-trivial (mult, add) operations for equal inputs and a subset of outputs.
 
     ``input_labels[i] == input_labels[j]`` declares x_i == x_j.
     """
@@ -122,56 +124,36 @@ def count_ops(input_labels: tuple[int, ...] = tuple(range(8)), outputs: tuple[st
     return mult, add
 
 
-def labels_from_replaced(replaced) -> tuple[int, ...]:
-    """Equality labels of a column vector given the TSC replacement mask."""
+def labels_from_similar(similar) -> tuple[int, ...]:
+    """Register-bank line of every row: equal labels are equal column inputs."""
     lab, cur = [], 0
-    for r, rep in enumerate(replaced):
-        if r > 0 and not rep:
+    for r, sim in enumerate(similar):
+        if r > 0 and not sim:
             cur += 1
         lab.append(cur)
     return tuple(lab)
 
 
-def block_counts(replaced, approx: bool, zone: int) -> dict[str, int]:
-    """Operations of one 8x8 block: row engine, column engine and TSC overhead."""
+def block_counts(similar, skipped: bool) -> dict[str, int]:
+    """Operations of one 8x8 block: row pass, column pass and TSC unit."""
     fc = full_counts()
-    row = {"mult": 8 * fc["mult"], "add": 8 * fc["add"]}
-    labels = labels_from_replaced(tuple(bool(x) for x in replaced))
-    cm = ca = 0
-    for u in range(8):
-        if approx:
-            outs = tuple(f"Y{v}" for v in range(8) if u + v <= zone)
-        else:
-            outs = OUTPUTS
-        if not outs:
-            continue
-        m, a = count_ops(labels, outs)
-        cm += m
-        ca += a
+    rows = 4 if skipped else 8
+    m, a = count_ops(labels_from_similar(tuple(bool(x) for x in similar)))
+    comparisons = 3 if skipped else 7
     return {
-        "row_mult": row["mult"], "row_add": row["add"],
-        "col_mult": cm, "col_add": ca,
-        "tsc_add": 7 * TSC_OPS_PER_COMPARISON["add"],
-        "tsc_abs": 7 * TSC_OPS_PER_COMPARISON["abs"],
-        "tsc_cmp": 7 * TSC_OPS_PER_COMPARISON["cmp"],
+        "row_dcts": rows, "row_mult": rows * fc["mult"], "row_add": rows * fc["add"],
+        "col_mult": 8 * m, "col_add": 8 * a,
+        **{f"tsc_{k}": comparisons * v for k, v in TSC_OPS_PER_COMPARISON.items()},
     }
 
 
-def image_counts(replaced: np.ndarray, approx: np.ndarray, zone: int, tsc_enabled: bool = True) -> dict[str, float]:
+def image_counts(similar: np.ndarray, skipped: np.ndarray) -> dict[str, float]:
     """Average per-block operation counts over many blocks."""
-    rep = np.asarray(replaced).reshape(-1, 8)
-    apx = np.asarray(approx).reshape(-1)
+    sim = np.asarray(similar).reshape(-1, 8)
+    skip = np.asarray(skipped).reshape(-1)
+    code = (sim * (1 << np.arange(8))).sum(axis=1) + 256 * skip
     tot: dict[str, float] = {}
-    cache = {}
-    for r, a in zip(map(tuple, rep), apx):
-        k = (r, bool(a))
-        if k not in cache:
-            cache[k] = block_counts(r, bool(a), zone)
-        for name, v in cache[k].items():
-            tot[name] = tot.get(name, 0.0) + v
-    n = max(len(apx), 1)
-    out = {k: v / n for k, v in tot.items()}
-    if not tsc_enabled:
-        for k in ("tsc_add", "tsc_abs", "tsc_cmp"):
-            out[k] = 0.0
-    return out
+    for c, n in zip(*np.unique(code, return_counts=True)):
+        for name, v in block_counts([(c >> r) & 1 for r in range(8)], bool(c >> 8)).items():
+            tot[name] = tot.get(name, 0.0) + v * n
+    return {k: v / len(code) for k, v in tot.items()}

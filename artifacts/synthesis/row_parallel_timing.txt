@@ -1,0 +1,121 @@
+
+7. Executing STA pass (static timing analysis).
+Warning: Module 'CARRY4' has no timing arcs!
+Warning: Cell type '$scopeinfo' not recognised! Ignoring.
+Latest arrival time in 'dct2d_top' is 2526:
+    2526 $auto$ff.cc:266:slice$15643 (FDRE.CE)
+           $abc$197925$auto$opt_dff.cc:219:make_patterns_logic$3073
+    2417 $abc$197925$lut$auto$opt_dff.cc:219:make_patterns_logic$3073 (LUT4.I3->O)
+           $techmap199556$abc$197925$lut\u_tsc.similar.A [2]
+    2290 $abc$197925$lut$aiger197924$7587 (LUT4.I3->O)
+           $techmap199516$abc$197925$lut$aiger197924$7587.A [3]
+    2163 $abc$197925$lut$aiger197924$7524 (LUT6.I1->O)
+           $techmap199512$abc$197925$lut$aiger197924$7524.A [1]
+    1532 $abc$197925$lut$aiger197924$7502 (LUT5.I4->O)
+           $techmap199497$abc$197925$lut$aiger197924$7502.A [4]
+    1405 $abc$197925$lut$aiger197924$7498 (LUT5.I4->O)
+           $techmap199496$abc$197925$lut$aiger197924$7498.A [4]
+    1278 $abc$197925$lut$aiger197924$7492 (LUT6.I3->O)
+           $techmap199482$abc$197925$lut$aiger197924$7570.A [2]
+     871 $abc$197925$lut$aiger197924$7383 (LUT4.I0->O)
+           \u_tsc.thr [3]
+     399 $auto$ff.cc:266:slice$15646 (FDRE.C->Q)
+           \u_col_engine.clk
+      96 $auto$clkbufmap.cc:261:execute$204917 (BUFG.I->O)
+       0   \clk (<primary input>)
+Warning: Endpoint dct2d_top.\u_tsc.mb [5] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.mb [4] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.mb [3] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.mb [2] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [41] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [40] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [39] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [38] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [35] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [34] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [33] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [32] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [29] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [28] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [23] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [22] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [21] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [20] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [17] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [16] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [15] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [14] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [11] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [10] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [9] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [8] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [5] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_b_c [4] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.ma [5] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.ma [4] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.ma [3] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.ma [2] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [41] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [40] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [39] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [38] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [35] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [34] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [33] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [32] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [29] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [28] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [23] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [22] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [21] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [20] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [17] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [16] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [15] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [14] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [11] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [10] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [9] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [8] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [5] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.low_a_c [4] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.big_a_c [7] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.big_a_c [6] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.big_a_c [5] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.big_a_c [4] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.big_a_c [3] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.big_a_c [2] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.big_a_c [1] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.big_a_c [0] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.big_b_c [7] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.big_b_c [6] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.big_b_c [5] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.big_b_c [4] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.big_b_c [3] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.big_b_c [2] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.big_b_c [1] has no (* sta_arrival *) value.
+Warning: Endpoint dct2d_top.\u_tsc.big_b_c [0] has no (* sta_arrival *) value.
+
+Arrival histogram:
+ legend: * represents 10 endpoint(s)
+         + represents [1,10) endpoint(s)
+(  2529,   2408] |+
+(  2408,   2287] | 
+(  2287,   2166] |+
+(  2166,   2045] |+
+(  2045,   1924] |+
+(  1924,   1803] |+
+(  1803,   1682] |*****+
+(  1682,   1561] |******+
+(  1561,   1440] |***************+
+(  1440,   1319] |****+
+(  1319,   1198] |************************************************************ 
+(  1198,   1077] |*+
+(  1077,    956] |**+
+(   956,    835] |+
+(   835,    714] |+
+(   714,    593] |+
+(   593,    472] |**+
+(   472,    351] |*********************************+
+(   351,    230] | 
+(   230,    109] |+

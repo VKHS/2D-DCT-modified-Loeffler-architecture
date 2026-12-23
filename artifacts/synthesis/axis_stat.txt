@@ -1,0 +1,251 @@
+
+10. Printing statistics.
+
+=== $paramod$21226c9b17dc6ea2e276aedfc8e2f906c8149d18\core_ssu ===
+
+   Number of wires:                  3
+   Number of wire bits:            128
+   Number of public wires:           3
+   Number of public wire bits:     128
+   Number of ports:                  2
+   Number of port bits:             96
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                  4
+     LUT2                            4
+
+=== $paramod$86bf43cb9182cdad20cc01896fffbab506d15d62\core_dct_engine ===
+
+   Number of wires:               1083
+   Number of wire bits:           6532
+   Number of public wires:          98
+   Number of public wire bits:    1728
+   Number of ports:                  8
+   Number of port bits:            198
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               2653
+     $paramod$21226c9b17dc6ea2e276aedfc8e2f906c8149d18\core_ssu      3
+     $paramod$ec7d1ed4c15adfcc9136513be6363d49182ac2d8\core_ssu      2
+     CARRY4                        170
+     FDRE                          649
+     INV                           123
+     LUT2                          383
+     LUT3                          202
+     LUT4                           56
+     LUT5                           97
+     LUT6                          649
+     MUXF7                         243
+     MUXF8                          76
+
+=== $paramod$ec7d1ed4c15adfcc9136513be6363d49182ac2d8\core_ssu ===
+
+   Number of wires:                  3
+   Number of wire bits:            224
+   Number of public wires:           3
+   Number of public wire bits:     224
+   Number of ports:                  2
+   Number of port bits:            192
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                  8
+     LUT2                            8
+
+=== $paramod\axis_buffer\W=s32'00000000000000000000000000001001 ===
+
+   Number of wires:                 14
+   Number of wire bits:             46
+   Number of public wires:          11
+   Number of public wire bits:      35
+   Number of ports:                  8
+   Number of port bits:             24
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 33
+     FDRE                           20
+     INV                             1
+     LUT2                            1
+     LUT3                           10
+     LUT4                            1
+
+=== $paramod\axis_buffer\W=s32'00000000000000000000000000010111 ===
+
+   Number of wires:                 14
+   Number of wire bits:            102
+   Number of public wires:          11
+   Number of public wire bits:      77
+   Number of ports:                  8
+   Number of port bits:             52
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 75
+     FDRE                           48
+     INV                             1
+     LUT2                            1
+     LUT3                           24
+     LUT4                            1
+
+=== $paramod\core_register_bank\W=s32'00000000000000000000000000001100 ===
+
+   Number of wires:                 57
+   Number of wire bits:            147
+   Number of public wires:          24
+   Number of public wire bits:      76
+   Number of ports:                 14
+   Number of port bits:             46
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 72
+     CARRY4                          1
+     FDRE                           30
+     INV                             1
+     LUT2                            8
+     LUT3                            3
+     LUT4                            6
+     LUT5                            4
+     LUT6                           13
+     MUXF7                           2
+     RAM64M                          4
+
+=== $paramod\core_tsc\W=s32'00000000000000000000000000001100 ===
+
+   Number of wires:                182
+   Number of wire bits:           1523
+   Number of public wires:          27
+   Number of public wire bits:     366
+   Number of ports:                 17
+   Number of port bits:            221
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                430
+     CARRY4                         58
+     FDRE                           59
+     INV                            96
+     LUT2                          112
+     LUT3                            5
+     LUT4                            9
+     LUT5                           15
+     LUT6                           74
+     MUXF7                           2
+
+=== core_controller ===
+
+   Number of wires:                 42
+   Number of wire bits:             91
+   Number of public wires:          20
+   Number of public wire bits:      34
+   Number of ports:                 18
+   Number of port bits:             30
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 43
+     CARRY4                          2
+     FDRE                           19
+     FDSE                            1
+     INV                             2
+     LUT2                            9
+     LUT3                            5
+     LUT4                            1
+     LUT5                            3
+     LUT6                            1
+
+=== dct2d_axis ===
+
+   Number of wires:                 69
+   Number of wire bits:            202
+   Number of public wires:          32
+   Number of public wire bits:      95
+   Number of ports:                 16
+   Number of port bits:             52
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 85
+     $paramod\axis_buffer\W=s32'00000000000000000000000000001001      1
+     $paramod\axis_buffer\W=s32'00000000000000000000000000010111      1
+     BUFG                            1
+     CARRY4                          2
+     FDRE                            8
+     IBUF                           27
+     INV                             9
+     LUT2                            5
+     LUT5                            1
+     LUT6                            1
+     MUXF7                           2
+     MUXF8                           1
+     OBUF                           25
+     dct2d_core_top                  1
+
+=== dct2d_core_top ===
+
+   Number of wires:                124
+   Number of wire bits:            678
+   Number of public wires:          47
+   Number of public wire bits:     468
+   Number of ports:                 20
+   Number of port bits:             65
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                347
+     $paramod$86bf43cb9182cdad20cc01896fffbab506d15d62\core_dct_engine      1
+     $paramod\core_register_bank\W=s32'00000000000000000000000000001100      1
+     $paramod\core_tsc\W=s32'00000000000000000000000000001100      1
+     CARRY4                          4
+     FDRE                          206
+     INV                             8
+     LUT2                           21
+     LUT3                           22
+     LUT4                           10
+     LUT5                           30
+     LUT6                           40
+     MUXF7                           2
+     core_controller                 1
+
+=== design hierarchy ===
+
+   dct2d_axis                        1
+     $paramod\axis_buffer\W=s32'00000000000000000000000000001001      1
+     $paramod\axis_buffer\W=s32'00000000000000000000000000010111      1
+     dct2d_core_top                  1
+       $paramod$86bf43cb9182cdad20cc01896fffbab506d15d62\core_dct_engine      1
+         $paramod$21226c9b17dc6ea2e276aedfc8e2f906c8149d18\core_ssu      3
+         $paramod$ec7d1ed4c15adfcc9136513be6363d49182ac2d8\core_ssu      2
+       $paramod\core_register_bank\W=s32'00000000000000000000000000001100      1
+       $paramod\core_tsc\W=s32'00000000000000000000000000001100      1
+       core_controller               1
+
+   Number of wires:               1600
+   Number of wire bits:          10153
+   Number of public wires:         285
+   Number of public wire bits:    3711
+   Number of ports:                119
+   Number of port bits:           1360
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               3754
+     BUFG                            1
+     CARRY4                        237
+     FDRE                         1039
+     FDSE                            1
+     IBUF                           27
+     INV                           241
+     LUT2                          568
+     LUT3                          271
+     LUT4                           84
+     LUT5                          150
+     LUT6                          778
+     MUXF7                         251
+     MUXF8                          77
+     OBUF                           25
+     RAM64M                          4
+

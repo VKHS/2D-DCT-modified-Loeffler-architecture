@@ -2,6 +2,8 @@ cff-version: 1.2.0
 message: "If you use this code, please cite the paper below."
 title: "High-speed 2-D DCT processor based on a modified Loeffler architecture"
 type: software
+version: "2.0.0"
+date-released: "2026-12-23"
 authors:
   - family-names: "Khalili Sadaghiani"
     given-names: "AbdolVahab"
